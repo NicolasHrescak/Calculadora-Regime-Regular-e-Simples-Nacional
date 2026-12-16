@@ -16,13 +16,14 @@ Os cálculos usam os **motores oficiais** publicados pela Receita Federal, sem a
 > não indica sozinho qual regime é o mais vantajoso para a empresa.
 
 Arquitetura, decisões e descobertas sobre as APIs oficiais: [docs/arquitetura.md](docs/arquitetura.md).
+Etapas até o projeto ficar pronto: [docs/roteiro.md](docs/roteiro.md).
 
 ## Situação
 
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1 | Motores oficiais em Docker + banco compartilhado + smoke test | **Concluída** |
-| 2 | Aplicação web Next.js (front + BFF) conversando com os motores | Próxima |
+| 2 | Aplicação web Next.js (front + BFF) conversando com os motores | Em andamento |
 | 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | A fazer |
 | 4 | Formulário em 3 passos + dashboard comparativo | A fazer |
 | 5 | Limite de uso por IP, avisos legais, deploy | A fazer |
