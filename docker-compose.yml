@@ -1,0 +1,85 @@
+# Simulador RTC: motores oficiais da Receita Federal + (próximas etapas) aplicação web.
+#
+# Subir:            docker compose up -d --build
+# Subir p/ testes:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#
+# As APIs Java NÃO publicam portas aqui: só a aplicação web (etapa 2) falará com elas,
+# pela rede interna do Docker. O arquivo docker-compose.dev.yml expõe as portas em
+# 127.0.0.1 para o Swagger e para o smoke test.
+#
+# Versões dos motores: commits fixos dos repositórios oficiais. Para atualizar, troque os
+# valores abaixo (ou defina as variáveis no ambiente/.env) e rode scripts/smoke-test.sh.
+# Atualize os dois motores juntos: o banco vem do repositório do Regime Regular e o
+# Simples Nacional usa a mesma estrutura.
+
+name: simulador-rtc
+
+x-versoes:
+  # calculadora-rtc-regime-regular, commit de 2026-11-26
+  regime-regular-ref: &regime-regular-ref ${REGIME_REGULAR_REF:-0d4b073da96db8d015e50736d1552bbc7623224e}
+  # calculadora-rtc-simples-nacional, commit de 2026-11-19
+  simples-nacional-ref: &simples-nacional-ref ${SIMPLES_NACIONAL_REF:-a926d5a76095ac0295a6612a9a54db7ffead2396}
+
+x-motor: &motor
+  restart: unless-stopped
+  depends_on:
+    db-init:
+      condition: service_completed_successfully
+  volumes:
+    - banco-rtc:/app/calculadora/db:ro
+  environment:
+    JAVA_OPTS: "-XX:MaxRAMPercentage=75"
+
+services:
+  # Gera (no build) e copia (na subida) o banco SQLite oficial para o volume compartilhado.
+  db-init:
+    build:
+      context: ./docker/db-init
+      args:
+        REGIME_REGULAR_REF: *regime-regular-ref
+    image: simulador-rtc/db-init:local
+    volumes:
+      - banco-rtc:/dados
+    restart: "no"
+
+  # Motor oficial: CBS, IBS e Imposto Seletivo no regime regular. Porta 8080, contexto /api.
+  api-regime-regular:
+    <<: *motor
+    build:
+      context: ./engines
+      args:
+        ENGINE_REPO: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular.git
+        ENGINE_REF: *regime-regular-ref
+        JAR_NAME: api-regime-geral
+    image: simulador-rtc/api-regime-regular:local
+    expose:
+      - "8080"
+    healthcheck:
+      # Pergunta ao actuator (porta 9101) sem depender de curl na imagem.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9101 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  # Motor oficial: CBS e IBS no Simples Nacional. Porta 8082, contexto /api.
+  api-simples-nacional:
+    <<: *motor
+    build:
+      context: ./engines
+      args:
+        ENGINE_REPO: https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional.git
+        ENGINE_REF: *simples-nacional-ref
+        JAR_NAME: api-simples-nacional
+    image: simulador-rtc/api-simples-nacional:local
+    expose:
+      - "8082"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9103 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+volumes:
+  banco-rtc:

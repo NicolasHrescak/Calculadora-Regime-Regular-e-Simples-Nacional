@@ -1,0 +1,115 @@
+# Arquitetura do Simulador RTC
+
+## Objetivo
+
+Aplicação web responsiva para donos de pequenas e médias empresas, gestores financeiros e contadores.
+O usuário informa uma operação (venda de produto ou prestação de serviço) e vê, em linguagem simples,
+quanto de CBS, IBS e Imposto Seletivo ela gera em cada cenário:
+
+| Cenário | Motor usado | Papel no resultado |
+|---|---|---|
+| A. Simples, IBS/CBS dentro do DAS | API Simples Nacional | Decisão (A × B) |
+| B. Simples, IBS/CBS por fora (regime regular desses tributos) | API Regime Regular | Decisão (A × B) |
+| C. Regime Regular (Lucro Presumido / Real) | API Regime Regular | Referência |
+
+A comparação **A × B** é completa: a empresa continua no Simples, e os demais tributos do DAS não
+mudam entre as duas opções. A comparação com **C** é só referência, porque IRPJ, CSLL e INSS ficam de
+fora. A interface nunca diz "regime mais vantajoso" e mantém esse aviso sempre visível.
+
+## Visão geral
+
+```
+ Navegador (celular/PC)
+        │ HTTPS
+        ▼
+┌──────────────────────────────┐
+│  Web + BFF (Next.js)         │  único serviço exposto: formulário, dashboard,
+│                              │  chamadas aos motores, tradução dos JSONs, cache, limites
+└──────┬───────────────┬───────┘
+       │ rede interna do Docker (motores sem portas publicadas)
+       ▼               ▼
+┌─────────────┐  ┌─────────────┐
+│ API Regime  │  │ API Simples │   motores oficiais, sem alteração, em commit fixo
+│ Regular     │  │ Nacional    │
+│ :8080 /api  │  │ :8082 /api  │
+└──────┬──────┘  └──────┬──────┘
+       └── volume banco-rtc (SQLite, somente leitura) ──┘
+                     ▲
+              db-init (gera com Flyway no build, copia na subida)
+```
+
+### Por que um BFF
+
+- **Segurança:** as APIs oficiais não têm autenticação e não podem ficar abertas na internet.
+- **Orquestração:** o BFF chama os motores e junta os resultados num modelo único de comparação.
+  Se um motor falhar, mostra o resultado parcial.
+- **Tradução:** o front nunca recebe o JSON bruto da Receita; mudanças de contrato ficam numa camada só.
+- **Cache:** UFs, municípios, NCM, NBS e atividades mudam pouco.
+- **SaaS:** limites de uso, e na fase 2 login, histórico e planos.
+
+## Decisões (2026-12-16)
+
+| # | Decisão |
+|---|---|
+| 1 | Front e BFF juntos em **Next.js (TypeScript)**; Tailwind + shadcn/ui, React Hook Form + Zod, Recharts. |
+| 2 | Motores oficiais **sem alteração**, em **commit fixo**, atualizados de propósito e testados com o smoke test. |
+| 3 | Banco SQLite gerado uma vez e compartilhado **somente leitura** pelos dois motores. |
+| 4 | Comparar **3 cenários** (A, B, C acima). |
+| 5 | **MVP só com tributos sobre consumo.** IRPJ, CSLL e INSS ficam fora. |
+| 6 | **Fase 2:** estimativa completa do **Lucro Presumido**. O Lucro Real fica fora (depende da contabilidade). |
+| 7 | **Alíquota efetiva do Simples nos dois modos:** o sistema calcula a partir do faturamento dos últimos 12 meses (RBT12) e da atividade (padrão), ou o contador digita a alíquota do PGDAS-D (modo avançado). |
+| 8 | **MVP sem login**, com limite de uso por IP. Login, histórico, planos e PDF na fase 2. |
+| 9 | Hospedagem **ainda não definida**: o Compose é genérico e roda em qualquer máquina com Docker. |
+
+## Descobertas sobre as APIs oficiais (verificadas no código e com as APIs rodando)
+
+Versões: Regime Regular 1.7.3 (commit `0d4b073`), Simples Nacional 1.0.2 (commit `a926d5a`), banco V0074.
+
+1. **A API do Simples não calcula o cenário B.** Com `tpRegimeIBSCBS = 1` (optante pelo regime regular
+   do IBS/CBS), o item volta `NAO_CALCULADO`, motivo `REGIME_SOMENTE_RECEITA`: "o item leva ao Simples
+   apenas a receita bruta". O cenário B é calculado no motor do Regime Regular, que não recebe o regime
+   do emitente.
+2. **A API do Simples não calcula a alíquota efetiva.** Ela recebe `pCBSSN`/`pIBSSN` prontos (hoje do
+   PGDAS-D; a integração oficial está só no ROADMAP da Receita). Por isso a decisão 7: o cálculo a partir
+   do RBT12 é nosso (etapa 3) e precisa ser validado contra exemplos do PGDAS-D.
+3. **O Regime Regular só tem alíquotas de referência cadastradas para 2026.** A partir de 2027, a operação
+   precisa trazer as alíquotas em `aliquotasNominais` (`cbs`, `ibsEstadual`, `ibsMunicipal`). O exemplo
+   oficial usa 8,8 / 0,05 / 0,05 para 2027. O simulador vai manter uma tabela de alíquotas por ano, com a
+   fonte de cada valor e aviso de estimativa (etapa 3).
+4. **Campos obrigatórios além do que o usuário vê:** `cClassTrib` (classificação tributária, 6 dígitos)
+   e `cst`. Padrão: `000001` / `000` (tributação integral), consultáveis nos dados abertos para o modo
+   avançado. No Simples também: `tpDoc` (55 NF-e, 65 NFC-e; serviços pela NFS-e no endpoint
+   `/nao-assistido`), `CRT` e `cAtivSN` (atividade).
+5. **O Imposto Seletivo chega pronto no Simples** (`valorImpostoSeletivo`). Quando o NCM tem IS, o BFF
+   calcula primeiro no Regime Regular e repassa o valor. Sem IS, as chamadas podem ser paralelas.
+6. **Endpoint do Simples:** `POST /api/calculadora/observabilidade/simples-nacional/nao-assistido`
+   (aceita todos os documentos, inclusive NFS-e). O endpoint "clássico" sem `/nao-assistido` só aceita
+   NF-e/NFC-e e alíquotas por item.
+7. **Consultas úteis ao formulário** (Regime Regular, base `/api/calculadora/dados-abertos`): `/ufs`,
+   `/ufs/municipios?siglaUf=SP`, `/ncm?ncm=...&data=...`, `/nbs`, classificações tributárias.
+   No Simples: `/api/calculadora/simples-nacional/atividades?data=...` (com anexo, fator R e documentos
+   admitidos).
+8. **Os motores calculam o débito da operação.** O custo real do cenário B é o débito menos os créditos
+   das compras da empresa, que os motores não recebem. Ponto aberto para a etapa 4: mostrar o débito e o
+   crédito gerado ao cliente, e talvez pedir uma estimativa opcional de compras com crédito.
+
+### Exemplo verificado (venda de R$ 1.000 em camisetas, NCM 6109.10.00, São Paulo, 15/03/2027)
+
+| Cenário | Tributos sobre a operação | Observação |
+|---|---|---|
+| A. Simples dentro do DAS (Anexo I, alíquotas de teste oficiais) | R$ 11,74 | CBS R$ 11,61 + IBS R$ 0,13 |
+| B / C. Regime Regular (alíquotas 2027 do exemplo oficial) | R$ 89,00 | CBS R$ 88,00 + IBS R$ 1,00 |
+
+As alíquotas do Simples usadas aqui são as do teste oficial, não de uma empresa real. Os arquivos estão em
+`scripts/exemplos/`.
+
+## Etapas
+
+1. **Fundação (concluída):** motores em Docker, banco compartilhado, smoke test.
+2. **Web + BFF:** app Next.js no Compose; cliente tipado dos dois motores (Zod); rotas de consulta com cache.
+3. **Regras próprias:** cálculo da alíquota efetiva do Simples (RBT12, anexo, fator R) e tabela de
+   alíquotas de referência por ano.
+4. **Telas:** formulário em 3 passos (empresa → operação → local e data) e dashboard comparativo.
+5. **Produção:** limite por IP, avisos legais, Compose de produção com HTTPS, deploy.
+
+Fase 2: login, histórico, PDF, estimativa do Lucro Presumido.

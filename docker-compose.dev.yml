@@ -1,0 +1,16 @@
+# Complemento para desenvolvimento: publica as APIs só em 127.0.0.1 (a sua máquina),
+# para abrir o Swagger e rodar o scripts/smoke-test.sh.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+#
+# Swagger Regime Regular:  http://localhost:8080/api/swagger-ui.html
+# Swagger Simples Nacional: http://localhost:8082/api/swagger-ui.html
+
+services:
+  api-regime-regular:
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  api-simples-nacional:
+    ports:
+      - "127.0.0.1:8082:8082"

@@ -1,0 +1,21 @@
+# Ambiente local
+.env
+.env.*
+!.env.example
+
+# Node / Next.js (etapa 2)
+node_modules/
+.next/
+out/
+coverage/
+
+# Java (se alguém compilar um motor fora do Docker)
+target/
+calculadora/db/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

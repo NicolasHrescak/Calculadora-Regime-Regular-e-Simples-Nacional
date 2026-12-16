@@ -1,0 +1,19 @@
+{
+  "id": "smoke-regime-regular",
+  "versao": "1.0.0",
+  "dhFatoGerador": "2027-03-15T10:00:00-03:00",
+  "municipio": 3550308,
+  "uf": "SP",
+  "itens": [
+    {
+      "numero": 1,
+      "ncm": "61091000",
+      "cst": "000",
+      "cClassTrib": "000001",
+      "baseCalculo": 1000.00,
+      "quantidade": 10,
+      "unidade": "UN",
+      "aliquotasNominais": { "cbs": 8.8, "ibsEstadual": 0.05, "ibsMunicipal": 0.05 }
+    }
+  ]
+}
