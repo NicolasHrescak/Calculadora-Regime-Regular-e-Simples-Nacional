@@ -31,9 +31,39 @@ O app abre em http://localhost:3000 e usa os motores em `127.0.0.1:8080` e `127.
 | `npm run lint` | ESLint |
 | `npm run build` | Build de produção (saída `standalone`, usada no Docker) |
 
+## Rotas da API (BFF)
+
+| Rota | O que devolve |
+|---|---|
+| `GET /api/saude` | `{ ok: true }` (healthcheck do Docker; não consulta os motores) |
+| `GET /api/status` | Motores no ar, versões e progresso do índice de NCM |
+| `GET /api/ufs` | UFs |
+| `GET /api/ufs/{uf}/municipios` | Municípios da UF, com o código IBGE usado no cálculo |
+| `GET /api/atividades?data=AAAA-MM-DD` | Atividades do Simples Nacional (anexo, Fator R, documentos) |
+| `GET /api/ncm?q=camiseta&data=&limite=` | Busca de produtos por descrição ou código |
+| `GET /api/nbs?q=consultoria&data=&limite=` | Busca de serviços por descrição ou código |
+
+`data` é opcional (padrão: hoje, em Brasília). Erros sempre no formato
+`{ "erro": { "codigo", "mensagem", ... } }`, com mensagem em português.
+
 ## Estrutura
 
 ```
-src/app/            páginas e rotas da API (BFF)
-src/server/         código só do servidor: clientes dos motores, cache, busca de NCM/NBS
+src/app/                 páginas (/, /status) e rotas da API
+src/instrumentation.ts   prepara o índice de NCM quando o servidor sobe
+src/server/config.ts     endereços dos motores (variáveis de ambiente)
+src/server/http.ts       chamada aos motores, com tempo limite e erros classificados
+src/server/motores/      clientes e contratos (Zod) dos dois motores; __fixtures__ = respostas reais
+src/server/busca/        busca de NCM/NBS por descrição (texto, índices, sinônimos)
+src/server/servicos.ts   o que as rotas usam: clientes + cache + índices
+src/server/api.ts        utilitários das rotas: parâmetros e respostas de erro
 ```
+
+## Variáveis de ambiente
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `MOTOR_REGIME_REGULAR_URL` | `http://127.0.0.1:8080/api` | Base da API do Regime Regular |
+| `MOTOR_SIMPLES_NACIONAL_URL` | `http://127.0.0.1:8082/api` | Base da API do Simples Nacional |
+| `MOTOR_TIMEOUT_MS` | `15000` | Tempo máximo de cada chamada a um motor |
+| `AQUECER_INDICES` | (ligado) | `false` desliga a montagem do índice de NCM na subida |

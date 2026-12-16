@@ -33,7 +33,16 @@ const problemaSchema = z
 /** Corpo de erro no padrão "problem details" (RFC 9457) usado pelas APIs oficiais. */
 export type ProblemaMotor = z.infer<typeof problemaSchema>;
 
+/**
+ * Marca compartilhada entre cópias do módulo. O Next.js pode carregar este arquivo mais de uma vez
+ * (instrumentation e rotas), e aí `instanceof ErroMotor` falha para um erro criado pela outra cópia.
+ * Use {@link ehErroMotor} para reconhecer o erro.
+ */
+const MARCA = Symbol.for("simulador-rtc.ErroMotor");
+
 export class ErroMotor extends Error {
+  readonly [MARCA] = true;
+
   constructor(
     readonly motor: NomeMotor,
     readonly tipo: TipoErroMotor,
@@ -44,6 +53,11 @@ export class ErroMotor extends Error {
     super(mensagem);
     this.name = "ErroMotor";
   }
+}
+
+/** Reconhece um {@link ErroMotor}, mesmo criado por outra cópia do módulo. */
+export function ehErroMotor(erro: unknown): erro is ErroMotor {
+  return typeof erro === "object" && erro !== null && (erro as Record<symbol, unknown>)[MARCA] === true;
 }
 
 export interface ChamadaMotor<T> {

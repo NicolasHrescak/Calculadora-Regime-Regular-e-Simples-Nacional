@@ -6,8 +6,8 @@ pronta e o que depende do dono do projeto. Decisões e descobertas técnicas: [a
 | Etapa | Tamanho | Depende do dono do projeto? | Situação |
 |---|---|---|---|
 | 1. Fundação | Médio | Não | **Concluída** |
-| 2. App web + BFF | Médio | Não | Em andamento |
-| 3. Regras próprias | **Grande** | Extratos do PGDAS-D (ajuda muito) | A fazer |
+| 2. App web + BFF | Médio | Não | **Concluída** |
+| 3. Regras próprias | **Grande** | Extratos do PGDAS-D (ajuda muito) | Próxima |
 | 4. Telas do MVP | Grande | Decisão sobre compras; revisão dos textos | A fazer |
 | 5. Produção | Médio | Hospedagem, domínio, nome | A fazer |
 | Fase 2 | Grande | Prioridades | Depois do MVP |
@@ -18,7 +18,7 @@ pronta e o que depende do dono do projeto. Decisões e descobertas técnicas: [a
 - Banco SQLite oficial gerado com Flyway e compartilhado somente leitura.
 - `scripts/smoke-test.sh` com consultas e cálculos reais.
 
-## Etapa 2: App web + BFF
+## Etapa 2: App web + BFF (concluída)
 
 - App Next.js (TypeScript, Tailwind) em `apps/web`, no Docker Compose, único serviço exposto.
 - Cliente dos dois motores com validação Zod da entrada e da saída: se a Receita mudar o contrato, o erro
@@ -29,6 +29,10 @@ pronta e o que depende do dono do projeto. Decisões e descobertas técnicas: [a
 - Testes automáticos dessa camada.
 
 **Pronta quando:** o site abre, mostra o status dos motores e encontra um NCM pela descrição.
+
+Entregue: rotas `/api/status`, `/api/ufs`, `/api/ufs/{uf}/municipios`, `/api/atividades`, `/api/ncm`,
+`/api/nbs`; página `/status`; índice de NCM com hierarquia completa (~30 s na subida); sinônimos
+populares (geladeira, notebook, carro...); 55 testes automáticos; smoke test cobrindo o app web.
 
 ## Etapa 3: Regras próprias
 
@@ -56,6 +60,8 @@ O que os motores oficiais não calculam:
 6. Resultado: 3 cards (Simples dentro do DAS, Simples por fora, Regime Regular), gráfico, crédito gerado
    ao cliente, aviso fixo sobre IRPJ/CSLL/INSS e "ver detalhes técnicos" com a memória de cálculo oficial.
 7. Celular, acessibilidade, glossário e testes de ponta a ponta (Playwright).
+8. Busca de NCM: ampliar a lista de sinônimos com as buscas reais sem bom resultado (o app pode
+   registrar, sem dados pessoais, as buscas que não encontraram nada).
 
 **Depende do dono:** decidir se pedimos uma estimativa opcional de compras com crédito; revisão dos textos
 por um contador.

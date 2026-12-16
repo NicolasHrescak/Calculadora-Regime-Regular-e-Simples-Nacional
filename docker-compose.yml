@@ -1,11 +1,11 @@
-# Simulador RTC: motores oficiais da Receita Federal + (próximas etapas) aplicação web.
+# Simulador RTC: aplicação web + motores oficiais da Receita Federal.
 #
-# Subir:            docker compose up -d --build
+# Subir:            docker compose up -d --build        → http://localhost:3000
 # Subir p/ testes:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 #
-# As APIs Java NÃO publicam portas aqui: só a aplicação web (etapa 2) falará com elas,
-# pela rede interna do Docker. O arquivo docker-compose.dev.yml expõe as portas em
-# 127.0.0.1 para o Swagger e para o smoke test.
+# Só a aplicação web publica porta (3000, ou WEB_PORTA). As APIs Java ficam na rede interna do
+# Docker, acessíveis apenas pela web. O arquivo docker-compose.dev.yml expõe também as APIs em
+# 127.0.0.1, para o Swagger e para o smoke test.
 #
 # Versões dos motores: commits fixos dos repositórios oficiais. Para atualizar, troque os
 # valores abaixo (ou defina as variáveis no ambiente/.env) e rode scripts/smoke-test.sh.
@@ -80,6 +80,29 @@ services:
       timeout: 5s
       retries: 5
       start_period: 120s
+
+  # Aplicação web (Next.js): telas e BFF. Único serviço com porta publicada.
+  web:
+    build:
+      context: ./apps/web
+    image: simulador-rtc/web:local
+    restart: unless-stopped
+    depends_on:
+      api-regime-regular:
+        condition: service_healthy
+      api-simples-nacional:
+        condition: service_healthy
+    environment:
+      MOTOR_REGIME_REGULAR_URL: http://api-regime-regular:8080/api
+      MOTOR_SIMPLES_NACIONAL_URL: http://api-simples-nacional:8082/api
+    ports:
+      - "${WEB_PORTA:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 volumes:
   banco-rtc:

@@ -93,6 +93,24 @@ Versões: Regime Regular 1.7.3 (commit `0d4b073`), Simples Nacional 1.0.2 (commi
    das compras da empresa, que os motores não recebem. Ponto aberto para a etapa 4: mostrar o débito e o
    crédito gerado ao cliente, e talvez pedir uma estimativa opcional de compras com crédito.
 
+9. **O Imposto Seletivo também precisa das alíquotas informadas** em `aliquotasNominais.impostoSeletivo`
+   (ad valorem e/ou ad rem), além de `impostoSeletivo.impostoInformado` no exemplo oficial. A tabela de
+   alíquotas da etapa 3 precisa cobrir o IS dos produtos sujeitos a ele.
+10. **A lista de NCM vigentes só traz o último nível da descrição** (3.054 dos 10.516 códigos são só
+    "Outros"). A consulta por código (`/ncm?ncm=`) devolve capítulo, posição, subposição, item e subitem,
+    mas não os níveis intermediários de 5 dígitos (ex.: "Refrigeradores do tipo doméstico").
+
+## Decisões da etapa 2 (2026-12-16)
+
+| # | Decisão |
+|---|---|
+| 10 | Índice de busca de NCM montado pelo BFF na subida: básico na hora (lista de vigentes) e completo em segundo plano (uma consulta por grupo de 7 dígitos, ~8.500 chamadas, ~30 s). |
+| 11 | Índices por **mês** de vigência, para não remontar o índice a cada data. A busca só ajuda a achar o código: o cálculo valida o código na data exata. |
+| 12 | Marcação de Imposto Seletivo na busca só para o NCM efetivamente consultado; a simulação sempre consulta o NCM escolhido. |
+| 13 | Ordenação: termo que abre um nível da descrição (o produto) vale mais que termo dentro dela (peças, acessórios); lista curta de sinônimos populares com prioridade. |
+| 14 | Erros da API em formato único, em português: 400 parâmetros, 503 motor fora do ar, 502 contrato quebrado (registrado no log), 500 interno sem detalhes. |
+| 15 | Valores decimais dos motores mantidos como texto até o cálculo do simulador (sem perda de precisão). |
+
 ### Exemplo verificado (venda de R$ 1.000 em camisetas, NCM 6109.10.00, São Paulo, 15/03/2027)
 
 | Cenário | Tributos sobre a operação | Observação |
@@ -106,7 +124,8 @@ As alíquotas do Simples usadas aqui são as do teste oficial, não de uma empre
 ## Etapas
 
 1. **Fundação (concluída):** motores em Docker, banco compartilhado, smoke test.
-2. **Web + BFF:** app Next.js no Compose; cliente tipado dos dois motores (Zod); rotas de consulta com cache.
+2. **Web + BFF (concluída):** app Next.js no Compose; cliente tipado dos dois motores (Zod); rotas de
+   consulta com cache; busca de NCM/NBS por descrição; página de status.
 3. **Regras próprias:** cálculo da alíquota efetiva do Simples (RBT12, anexo, fator R) e tabela de
    alíquotas de referência por ano.
 4. **Telas:** formulário em 3 passos (empresa → operação → local e data) e dashboard comparativo.

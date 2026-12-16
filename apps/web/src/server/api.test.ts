@@ -32,6 +32,25 @@ describe("respostas de erro da API", () => {
     expect(r.erro.mensagem).toContain("Simples Nacional");
   });
 
+  it("reconhece erro de motor criado por outra cópia do módulo (instrumentation × rotas)", async () => {
+    // Simula a outra cópia: um objeto sem a classe deste módulo, só com a marca compartilhada.
+    const deOutraCopia = Object.assign(new Error("ENOTFOUND"), {
+      [Symbol.for("simulador-rtc.ErroMotor")]: true,
+      motor: "simples-nacional",
+      tipo: "indisponivel",
+    });
+    expect(deOutraCopia instanceof ErroMotor).toBe(false);
+    expect((await corpo(respostaDeErro(deOutraCopia))).status).toBe(503);
+  });
+
+  it("reconhece erro de validação de outra cópia do Zod", async () => {
+    const deOutraCopia = Object.assign(new Error("inválido"), {
+      name: "ZodError",
+      issues: [{ path: ["data"], message: "Data inválida" }],
+    });
+    expect((await corpo(respostaDeErro(deOutraCopia))).status).toBe(400);
+  });
+
   it("erro HTTP do motor mantém o detalhe oficial; 404 continua 404", async () => {
     const r = await corpo(respostaDeErro(new ErroMotor("regime-regular", "http", "NCM não encontrada", 404)));
     expect(r).toMatchObject({ status: 404, erro: { codigo: "motor-http", mensagem: "NCM não encontrada" } });

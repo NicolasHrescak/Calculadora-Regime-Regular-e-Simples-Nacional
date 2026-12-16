@@ -1,0 +1,13 @@
+node_modules
+.next
+.env*
+!.env.example
+Dockerfile
+.dockerignore
+npm-debug.log*
+coverage
+# Testes não entram na imagem de produção
+**/*.test.ts
+**/__fixtures__
+src/server/teste
+vitest.config.mts

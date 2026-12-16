@@ -2,7 +2,7 @@ import { TTL, criarCache } from "./cache";
 import { lerConfigMotores, type ConfigMotores } from "./config";
 import { IndiceNbs, type ResultadoNbs } from "./busca/nbs";
 import { IndiceNcm, type ResultadoNcm, type SituacaoIndice } from "./busca/ncm";
-import { ErroMotor, type NomeMotor } from "./http";
+import { ehErroMotor, type NomeMotor } from "./http";
 import { criarClienteRegimeRegular, type Municipio, type Uf } from "./motores/regime-regular";
 import { criarClienteSimplesNacional, type AtividadeSimples } from "./motores/simples-nacional";
 import { singleton } from "./singleton";
@@ -122,7 +122,7 @@ export function criarServicos(config: ConfigMotores, fetchImpl?: typeof fetch) {
           console.info(`[busca] Índice básico de NCM de ${mes} pronto; hierarquia completa em segundo plano.`);
           return;
         } catch (erro) {
-          const motivo = erro instanceof ErroMotor ? erro.message : String(erro);
+          const motivo = ehErroMotor(erro) ? erro.message : String(erro);
           console.warn(`[busca] Tentativa ${tentativa}/${tentativas} de preparar o índice de NCM falhou: ${motivo}`);
           await new Promise((resolve) => setTimeout(resolve, esperaMs * Math.min(tentativa, 6)));
         }

@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
-import { ErroMotor, type NomeMotor } from "./http";
+import { ehErroMotor, type NomeMotor } from "./http";
 import { dataIso } from "./motores/comum";
 
 /**
@@ -23,8 +23,16 @@ const NOME_MOTOR: Record<NomeMotor, string> = {
   "simples-nacional": "Simples Nacional",
 };
 
+/** Reconhece erro de validação do Zod, mesmo vindo de outra cópia do módulo (ver ehErroMotor). */
+function ehErroDeValidacao(erro: unknown): erro is z.ZodError {
+  return (
+    erro instanceof z.ZodError ||
+    (erro instanceof Error && erro.name === "ZodError" && Array.isArray((erro as z.ZodError).issues))
+  );
+}
+
 export function respostaDeErro(erro: unknown): Response {
-  if (erro instanceof z.ZodError) {
+  if (ehErroDeValidacao(erro)) {
     return Response.json(
       {
         erro: {
@@ -37,7 +45,7 @@ export function respostaDeErro(erro: unknown): Response {
     );
   }
 
-  if (erro instanceof ErroMotor) {
+  if (ehErroMotor(erro)) {
     const nome = NOME_MOTOR[erro.motor];
     if (erro.tipo === "resposta-invalida") {
       // Contrato da Receita mudou: precisa de atenção de quem mantém o simulador.

@@ -1,6 +1,7 @@
 /**
  * Os fixtures em __fixtures__ são respostas REAIS dos motores oficiais (Regime Regular 1.7.3,
- * Simples Nacional 1.0.2, banco V0074), capturadas com scripts/exemplos/. Se a Receita mudar
+ * Simples Nacional 1.0.2, banco V0074), capturadas com as operações de scripts/exemplos/
+ * (copiadas aqui como operacao-*.json). Se a Receita mudar
  * o contrato, recapture-os e estes testes mostram o que mudou.
  */
 import { describe, expect, it } from "vitest";
@@ -22,8 +23,8 @@ import snCalculo from "./__fixtures__/sn-calculo.json";
 import snSomenteReceita from "./__fixtures__/sn-calculo-somente-receita.json";
 import snErroValidacao from "./__fixtures__/sn-erro-validacao.json";
 import snVersao from "./__fixtures__/sn-versao.json";
-import operacaoRegimeRegular from "../../../../../scripts/exemplos/regime-regular.json";
-import operacaoSimples from "../../../../../scripts/exemplos/simples-nacional.json";
+import operacaoRegimeRegular from "./__fixtures__/operacao-regime-regular.json";
+import operacaoSimples from "./__fixtures__/operacao-simples-nacional.json";
 import { criarClienteRegimeRegular, type OperacaoRegimeRegular } from "./regime-regular";
 import { criarClienteSimplesNacional, type OperacaoSimplesNacional } from "./simples-nacional";
 
