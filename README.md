@@ -17,6 +17,7 @@ Os cálculos usam os **motores oficiais** publicados pela Receita Federal, sem a
 
 Arquitetura, decisões e descobertas sobre as APIs oficiais: [docs/arquitetura.md](docs/arquitetura.md).
 Etapas até o projeto ficar pronto: [docs/roteiro.md](docs/roteiro.md).
+Fonte e situação de cada alíquota usada pelo simulador: [docs/fontes-legais.md](docs/fontes-legais.md).
 
 ## Situação
 
@@ -24,8 +25,8 @@ Etapas até o projeto ficar pronto: [docs/roteiro.md](docs/roteiro.md).
 |---|---|---|
 | 1 | Motores oficiais em Docker + banco compartilhado + smoke test | **Concluída** |
 | 2 | Aplicação web Next.js (front + BFF) conversando com os motores | **Concluída** |
-| 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | Próxima |
-| 4 | Formulário em 3 passos + dashboard comparativo | A fazer |
+| 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | **Concluída** (conferência pendente) |
+| 4 | Formulário em 3 passos + dashboard comparativo | Próxima |
 | 5 | Limite de uso por IP, avisos legais, deploy | A fazer |
 
 ## Como rodar

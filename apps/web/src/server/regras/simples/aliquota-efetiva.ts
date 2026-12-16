@@ -158,7 +158,7 @@ export function calcularAliquotasSimples({ rbt12, ano, folha12 }: EntradaSimples
 }
 
 /**
- * RBT12 de empresa com menos de 12 meses de atividade (LC 123, art. 18, §§ 1º-A e 2º):
+ * RBT12 de empresa com menos de 12 meses de atividade (LC 123, art. 18, § 2º):
  * a média mensal da receita do período × 12. No primeiro mês, a receita do próprio mês × 12.
  */
 export function rbt12Proporcional(receitaDoPeriodo: string | number, meses: number): string {

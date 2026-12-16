@@ -111,6 +111,22 @@ Versões: Regime Regular 1.7.3 (commit `0d4b073`), Simples Nacional 1.0.2 (commi
 | 14 | Erros da API em formato único, em português: 400 parâmetros, 503 motor fora do ar, 502 contrato quebrado (registrado no log), 500 interno sem detalhes. |
 | 15 | Valores decimais dos motores mantidos como texto até o cálculo do simulador (sem perda de precisão). |
 
+11. **A referência da CBS de 2027 é 10,5%** (Resolução do Senado nº 61/2026), cobrada a 10,4% em
+    2027-2028. O exemplo oficial da calculadora ainda usa 8,8% e está desatualizado.
+12. **O banco oficial não tem a tabela de alíquotas efetivas do Simples** (ela fica no banco
+    centralizado da Receita, alimentado pelo PGDAS-D). A repartição do DAS com CBS e IBS foi
+    reconstruída e conferida com o teste oficial: ver [fontes-legais.md](fontes-legais.md).
+
+## Decisões da etapa 3 (2026-12-16)
+
+| # | Decisão |
+|---|---|
+| 16 | Cálculos tributários com decimal exato (BigInt), arredondamento meio para cima só no fim; alíquotas do Simples com 4 casas, como no teste oficial. |
+| 17 | Toda alíquota que não vem dos motores tem situação (oficial, conferida, publicada, estimativa) e fonte, devolvidas pela API para a tela avisar o usuário. |
+| 18 | Repartição do Simples de 2029 em diante e da 6ª faixa: estimativas, até conferência com o texto da LC 214/2025 (Anexos XVIII a XXII) e da LC 227/2026. |
+| 19 | Imposto Seletivo: sem alíquota em lei; só é calculado se o usuário informar a alíquota. |
+| 20 | Alíquota do Simples em dois modos: calculada pela receita de 12 meses (padrão) ou informada pelo contador (linha do PGDAS-D, validada pelo contrato do motor). |
+
 ### Exemplo verificado (venda de R$ 1.000 em camisetas, NCM 6109.10.00, São Paulo, 15/03/2027)
 
 | Cenário | Tributos sobre a operação | Observação |
@@ -126,8 +142,8 @@ As alíquotas do Simples usadas aqui são as do teste oficial, não de uma empre
 1. **Fundação (concluída):** motores em Docker, banco compartilhado, smoke test.
 2. **Web + BFF (concluída):** app Next.js no Compose; cliente tipado dos dois motores (Zod); rotas de
    consulta com cache; busca de NCM/NBS por descrição; página de status.
-3. **Regras próprias:** cálculo da alíquota efetiva do Simples (RBT12, anexo, fator R) e tabela de
-   alíquotas de referência por ano.
+3. **Regras próprias (concluída, com conferência pendente):** alíquota efetiva do Simples (RBT12,
+   anexo, Fator R, sublimite, transição) e alíquotas de referência por ano, com fontes.
 4. **Telas:** formulário em 3 passos (empresa → operação → local e data) e dashboard comparativo.
 5. **Produção:** limite por IP, avisos legais, Compose de produção com HTTPS, deploy.
 
