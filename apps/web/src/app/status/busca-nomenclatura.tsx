@@ -135,7 +135,7 @@ export function BuscaNomenclatura() {
                 </div>
                 {r.contexto && r.contexto.length > 0 && (
                   <span className="line-clamp-2 text-sm text-slate-600" title={r.contexto.join(" › ")}>
-                    {r.contexto.slice(-2).join(" › ")}
+                    {resumoDoContexto(r.contexto)}
                   </span>
                 )}
               </li>
@@ -145,4 +145,13 @@ export function BuscaNomenclatura() {
       </div>
     </div>
   );
+}
+
+/**
+ * Os dois níveis mais específicos, do mais específico ao mais geral. O capítulo (muito genérico,
+ * ex.: "Reatores nucleares, caldeiras, máquinas...") só aparece quando é o único nível.
+ */
+function resumoDoContexto(contexto: string[]): string {
+  const niveis = contexto.length > 1 ? contexto.slice(1) : contexto;
+  return niveis.slice(-2).reverse().join(" · ");
 }
