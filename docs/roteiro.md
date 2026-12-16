@@ -7,8 +7,8 @@ pronta e o que depende do dono do projeto. Decisões e descobertas técnicas: [a
 |---|---|---|---|
 | 1. Fundação | Médio | Não | **Concluída** |
 | 2. App web + BFF | Médio | Não | **Concluída** |
-| 3. Regras próprias | **Grande** | Extratos do PGDAS-D (ajuda muito) | Próxima |
-| 4. Telas do MVP | Grande | Decisão sobre compras; revisão dos textos | A fazer |
+| 3. Regras próprias | **Grande** | Extratos do PGDAS-D (ajuda muito) | **Concluída** |
+| 4. Telas do MVP | Grande | Decisão sobre compras; revisão dos textos | Próxima |
 | 5. Produção | Médio | Hospedagem, domínio, nome | A fazer |
 | Fase 2 | Grande | Prioridades | Depois do MVP |
 
@@ -34,7 +34,7 @@ Entregue: rotas `/api/status`, `/api/ufs`, `/api/ufs/{uf}/municipios`, `/api/ati
 `/api/nbs`; página `/status`; índice de NCM com hierarquia completa (~30 s na subida); sinônimos
 populares (geladeira, notebook, carro...); 55 testes automáticos; smoke test cobrindo o app web.
 
-## Etapa 3: Regras próprias
+## Etapa 3: Regras próprias (concluída)
 
 O que os motores oficiais não calculam:
 
@@ -48,7 +48,13 @@ O que os motores oficiais não calculam:
 - Testes extensos, inclusive contra o exemplo oficial da Receita.
 
 **Pronta quando:** o cálculo bate com extratos reais do PGDAS-D.
-**Depende do dono:** 2 ou 3 extratos reais do PGDAS-D, sem dados identificáveis.
+
+Entregue: alíquota efetiva do Simples (`/api/simples/aliquotas`) com as tabelas da LC 214/2025
+(Anexos XVIII a XXII, com a LC 227/2026) extraídas do texto oficial, e alíquotas de referência por ano
+(`/api/aliquotas-referencia`), com situação e fonte de cada valor ([fontes-legais.md](fontes-legais.md)).
+Reproduz o teste oficial da Receita (2027, Anexos I, II e V, até a 4ª casa). **Pendente:** conferir com
+extratos reais do PGDAS-D; trocar as alíquotas estimadas do Regime Regular de 2028 em diante pelas
+oficiais quando forem fixadas.
 
 ## Etapa 4: Telas do MVP
 
@@ -71,6 +77,8 @@ por um contador.
 - Limite de uso por IP; termos de uso, aviso legal e LGPD.
 - CI no GitHub Actions: build, smoke test e testes a cada envio.
 - Compose de produção com HTTPS (Caddy), limites de memória e reinício automático.
+- Conferir no texto oficial todos os itens marcados como "publicado" ou "estimativa" em
+  [fontes-legais.md](fontes-legais.md).
 - Hospedagem (sugestão: servidor virtual com Docker e ~4 GB de RAM), domínio.
 - Rotina de atualização dos motores oficiais.
 - Beta com usuários reais e ajustes.

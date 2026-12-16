@@ -19,6 +19,7 @@ SN_URL="${SN_URL:-http://127.0.0.1:8082/api}"
 WEB_URL="${WEB_URL:-http://127.0.0.1:3000}"
 EXEMPLOS="$(cd "$(dirname "$0")" && pwd)/exemplos"
 DATA="2027-03-15"
+ANO="2027"
 
 falhas=0
 
@@ -73,6 +74,9 @@ checar "atividades do Simples" '"codigo":"01"' "$WEB_URL/api/atividades?data=$DA
 checar "busca de NCM por código" '"codigo":"61091000"' "$WEB_URL/api/ncm?q=6109.10"
 checar "busca de NBS por descrição" '"codigo":"113022100"' "$WEB_URL/api/nbs?q=contabilidade"
 checar "página de status" 'Status técnico' "$WEB_URL/status"
+checar "alíquota efetiva do Simples (RBT12 R\$ 720 mil, 2027: Anexo I CBS 1,1612%)" '"pCBSSN":"1.1612"' \
+    "$WEB_URL/api/simples/aliquotas?rbt12=720000&ano=$ANO"
+checar "alíquotas de referência de 2027 (CBS 10,4%)" '"cbs":"10.40"' "$WEB_URL/api/aliquotas-referencia?ano=$ANO"
 
 # A busca de NCM por descrição completa depende do índice montado em segundo plano (~30 s).
 echo "  ...   aguardando o índice completo de NCM (até 3 min)"

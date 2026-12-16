@@ -42,9 +42,12 @@ O app abre em http://localhost:3000 e usa os motores em `127.0.0.1:8080` e `127.
 | `GET /api/atividades?data=AAAA-MM-DD` | Atividades do Simples Nacional (anexo, Fator R, documentos) |
 | `GET /api/ncm?q=camiseta&data=&limite=` | Busca de produtos por descrição ou código |
 | `GET /api/nbs?q=consultoria&data=&limite=` | Busca de serviços por descrição ou código |
+| `GET /api/simples/aliquotas?rbt12=720000&ano=2027&folha12=` | Alíquota efetiva do Simples por anexo, a partir da receita de 12 meses (ou `receitaPeriodo` + `meses` para empresa nova), com a linha pronta para o motor oficial |
+| `GET /api/aliquotas-referencia?ano=2027` | CBS e IBS do Regime Regular por ano, com situação e fonte; situação do Imposto Seletivo |
 
 `data` é opcional (padrão: hoje, em Brasília). Erros sempre no formato
-`{ "erro": { "codigo", "mensagem", ... } }`, com mensagem em português.
+`{ "erro": { "codigo", "mensagem", ... } }`, com mensagem em português (400 parâmetro inválido,
+422 regra de negócio, 503 motor fora do ar, 502 contrato quebrado).
 
 ## Estrutura
 
@@ -55,6 +58,8 @@ src/server/config.ts     endereços dos motores (variáveis de ambiente)
 src/server/http.ts       chamada aos motores, com tempo limite e erros classificados
 src/server/motores/      clientes e contratos (Zod) dos dois motores; __fixtures__ = respostas reais
 src/server/busca/        busca de NCM/NBS por descrição (texto, índices, sinônimos)
+src/server/regras/       regras próprias: decimal exato, Simples (anexos, transição, alíquota
+                         efetiva) e alíquotas de referência; fontes em docs/fontes-legais.md
 src/server/servicos.ts   o que as rotas usam: clientes + cache + índices
 src/server/api.ts        utilitários das rotas: parâmetros e respostas de erro
 ```

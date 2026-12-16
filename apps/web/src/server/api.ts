@@ -31,7 +31,19 @@ function ehErroDeValidacao(erro: unknown): erro is z.ZodError {
   );
 }
 
+/** Regra de negócio violada (ex.: receita acima do limite do Simples). Ver regras/simples. */
+function ehErroDeRegra(erro: unknown): erro is Error {
+  return erro instanceof Error && (erro as Error & { ehErroRegra?: boolean }).ehErroRegra === true;
+}
+
 export function respostaDeErro(erro: unknown): Response {
+  if (ehErroDeRegra(erro) || erro instanceof RangeError) {
+    return Response.json(
+      { erro: { codigo: "regra-de-negocio", mensagem: erro.message } } satisfies CorpoErro,
+      { status: 422 },
+    );
+  }
+
   if (ehErroDeValidacao(erro)) {
     return Response.json(
       {
@@ -105,3 +117,16 @@ export const siglaUf = z
   .string()
   .regex(/^[A-Za-z]{2}$/, "UF deve ter 2 letras.")
   .transform((uf) => uf.toUpperCase());
+
+/** Valor em reais vindo da URL: aceita "720000", "720000.50" e "720.000,50". */
+export const valorEmReais = z
+  .string()
+  .trim()
+  .transform((v) => (v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v))
+  .pipe(z.string().regex(/^\d{1,13}(\.\d{1,2})?$/, "Valor inválido: use números, como 720000 ou 720000,50."));
+
+export const anoSimulacao = z.coerce
+  .number({ error: "Ano inválido." })
+  .int("Ano inválido.")
+  .min(2026, "A simulação começa em 2026.")
+  .max(2040, "A simulação vai até 2040.");
