@@ -19,15 +19,35 @@ export function semTracosIniciais(texto: string): string {
 export function palavras(texto: string): string[] {
   return semHtml(texto)
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((p) => p.length > 0)
     .map(singular);
 }
 
-function singular(palavra: string): string {
-  return palavra.length > 3 && palavra.endsWith("s") && !/\d/.test(palavra) ? palavra.slice(0, -1) : palavra;
+/**
+ * Singular aproximado, aplicado igualmente ao índice e à consulta (o que importa é os dois lados
+ * coincidirem): automóveis → automovel, animais → animal, colchões → colchao, motores → motor,
+ * bens → bem, camisetas → camiseta.
+ */
+const PLURAIS: [RegExp, string][] = [
+  [/oes$/, "ao"],
+  [/aes$/, "ao"],
+  [/eis$/, "el"],
+  [/ais$/, "al"],
+  [/ois$/, "ol"],
+  [/(r|z)es$/, "$1"],
+  [/ns$/, "m"],
+  [/s$/, ""],
+];
+
+export function singular(palavra: string): string {
+  if (palavra.length <= 3 || /\d/.test(palavra) || !palavra.endsWith("s")) return palavra;
+  for (const [plural, troca] of PLURAIS) {
+    if (plural.test(palavra)) return palavra.replace(plural, troca);
+  }
+  return palavra;
 }
 
 /** Termos da consulta, sem palavras vazias (a menos que só haja palavras vazias). */
@@ -47,7 +67,16 @@ export interface CampoIndexado {
   /** Quanto vale encontrar um termo aqui. Campos mais específicos valem mais. */
   peso: number;
   palavras: string[];
+  /** Primeira palavra com conteúdo: em "Calçado com sola..." é o próprio produto. */
+  inicio?: string;
 }
+
+/**
+ * Bônus (uma vez por item) quando algum termo abre um nível da descrição. Distingue o produto
+ * ("Automóveis de passageiros") de peças e acessórios dele ("Do tipo utilizado em automóveis"):
+ * precisa ser maior que a diferença de peso entre os níveis.
+ */
+const BONUS_INICIO = 8;
 
 export interface Documento<T> {
   item: T;
@@ -61,13 +90,17 @@ export function criarDocumento<T>(item: T, codigo: string, campos: { peso: numbe
     codigo,
     campos: campos
       .filter((c): c is { peso: number; texto: string } => Boolean(c.texto))
-      .map((c) => ({ peso: c.peso, palavras: palavras(c.texto) })),
+      .map((c) => {
+        const lista = palavras(c.texto);
+        return { peso: c.peso, palavras: lista, inicio: lista.find((p) => !PALAVRAS_VAZIAS.has(p)) };
+      }),
   };
 }
 
 /**
  * Todos os termos precisam aparecer em algum campo. A pontuação soma, por termo, o peso do campo
- * mais específico em que ele aparece (palavra inteira vale um pouco mais que só o começo).
+ * mais específico em que ele aparece (palavra inteira vale um pouco mais que só o começo, e abrir
+ * o nível da descrição vale bem mais).
  * Consulta numérica busca pelo início do código.
  */
 export function buscar<T>(documentos: Documento<T>[], consulta: string, limite: number): T[] {
@@ -87,9 +120,11 @@ export function buscar<T>(documentos: Documento<T>[], consulta: string, limite: 
   for (const doc of documentos) {
     let pontos = 0;
     let todos = true;
+    let abreNivel = false;
     for (const termo of termos) {
       let melhor = 0;
       for (const campo of doc.campos) {
+        if (campo.inicio?.startsWith(termo)) abreNivel = true;
         for (const palavra of campo.palavras) {
           if (palavra === termo) melhor = Math.max(melhor, campo.peso + 0.5);
           else if (palavra.startsWith(termo)) melhor = Math.max(melhor, campo.peso);
@@ -101,7 +136,7 @@ export function buscar<T>(documentos: Documento<T>[], consulta: string, limite: 
       }
       pontos += melhor;
     }
-    if (todos) encontrados.push({ doc, pontos });
+    if (todos) encontrados.push({ doc, pontos: pontos + (abreNivel ? BONUS_INICIO : 0) });
   }
 
   return encontrados

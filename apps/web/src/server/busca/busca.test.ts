@@ -6,13 +6,26 @@ import nbsLista from "../motores/__fixtures__/rr-nbs-lista.json";
 import type { NcmConsulta, NcmVigente } from "../motores/regime-regular";
 import { IndiceNbs, formatarNbs } from "./nbs";
 import { IndiceNcm, formatarNcm, type SituacaoIndice } from "./ncm";
-import { codigoDaConsulta, palavras, semHtml, semTracosIniciais, termosDaConsulta } from "./texto";
+import { comSinonimosNcm } from "./sinonimos";
+import { buscar, codigoDaConsulta, criarDocumento, palavras, semHtml, semTracosIniciais, singular, termosDaConsulta } from "./texto";
 
 describe("texto", () => {
   it("normaliza acentos, maiúsculas, HTML e plural simples", () => {
     expect(palavras("Camisetas (<i>T-shirts</i>) de ALGODÃO")).toEqual(["camiseta", "t", "shirt", "de", "algodao"]);
     expect(semHtml("área de 140cm<sup>2</sup>")).toBe("área de 140cm2");
     expect(semTracosIniciais("-- Outros")).toBe("Outros");
+  });
+
+  it("leva plurais ao singular, igual no índice e na consulta", () => {
+    const casos = { automoveis: "automovel", animais: "animal", colchoes: "colchao", motores: "motor", bens: "bem", camisetas: "camiseta" };
+    for (const [plural, esperado] of Object.entries(casos)) expect(singular(plural)).toBe(esperado);
+    expect(palavras("Automóveis")).toEqual(palavras("automóvel"));
+    expect(singular("gas")).toBe("gas");
+  });
+
+  it("troca palavras populares pelos termos oficiais", () => {
+    expect(comSinonimosNcm("geladeira duplex")).toBe("refrigeradores duplex");
+    expect(comSinonimosNcm("camiseta")).toBe("camiseta");
   });
 
   it("ignora palavras vazias na consulta", () => {
@@ -24,6 +37,18 @@ describe("texto", () => {
     expect(codigoDaConsulta("6109.10")).toBe("610910");
     expect(codigoDaConsulta("camiseta")).toBeUndefined();
     expect(codigoDaConsulta("6")).toBeUndefined();
+  });
+
+  it("põe o produto antes das peças e acessórios dele", () => {
+    const pneu = criarDocumento("pneu", "40111000", [
+      { peso: 6, texto: "Do tipo utilizado em automóveis de passageiros" },
+      { peso: 3, texto: "Pneumáticos novos, de borracha" },
+    ]);
+    const carro = criarDocumento("carro", "87032100", [
+      { peso: 6, texto: "De cilindrada não superior a 1.000cm3" },
+      { peso: 3, texto: "Automóveis de passageiros e outros veículos automóveis" },
+    ]);
+    expect(buscar([pneu, carro], "automóveis de passageiros", 2)).toEqual(["carro", "pneu"]);
   });
 
   it("formata códigos", () => {
@@ -96,7 +121,7 @@ describe("índice de NCM", () => {
       contexto: ["Vestuário e seus acessórios, de malha.", expect.stringContaining("Camisetas (T-shirts)")],
     });
     expect(indice.buscar("camiseta algodão", 10).map((r) => r.codigo)).toEqual(["61091000"]);
-    expect(indice.buscar("notebook", 10)).toEqual([]);
+    expect(indice.buscar("geladeira", 10)).toEqual([]);
     expect(indice.buscar("processamento de dados portáteis", 10).map((r) => r.codigo)).toEqual(["84713012", "84713019"]);
   });
 
@@ -105,6 +130,11 @@ describe("índice de NCM", () => {
     await indiceCompleto(cliente);
     // 2203000, 6109100, 6109900, 8471301 → 4 grupos (84713012 e 84713019 compartilham o grupo)
     expect(cliente.consultas).toBe(4);
+  });
+
+  it("sem resultado, tenta sinônimos populares (notebook → processamento de dados portáteis)", async () => {
+    const { indice } = await indiceCompleto(clienteFalso());
+    expect(indice.buscar("notebook", 10).map((r) => r.codigo)).toEqual(["84713012", "84713019"]);
   });
 
   it("marca Imposto Seletivo só nos NCMs consultados", async () => {

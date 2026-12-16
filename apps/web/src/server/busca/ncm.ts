@@ -1,4 +1,5 @@
 import type { ClienteRegimeRegular, NcmConsulta, NcmVigente } from "../motores/regime-regular";
+import { comSinonimosNcm } from "./sinonimos";
 import { buscar, criarDocumento, semHtml, semTracosIniciais, type Documento } from "./texto";
 
 /**
@@ -93,8 +94,13 @@ export class IndiceNcm {
     return { ...this.situacao };
   }
 
+  /** Com palavra popular na consulta (ver sinonimos.ts), os resultados pelos termos oficiais vêm primeiro. */
   buscar(consulta: string, limite: number): ResultadoNcm[] {
-    return buscar(this.documentos, consulta, limite);
+    const alternativa = comSinonimosNcm(consulta);
+    const oficiais = alternativa === consulta ? [] : buscar(this.documentos, alternativa, limite);
+    const literais = buscar(this.documentos, consulta, limite);
+    const vistos = new Set(oficiais.map((r) => r.codigo));
+    return [...oficiais, ...literais.filter((r) => !vistos.has(r.codigo))].slice(0, limite);
   }
 
   private async carregar(): Promise<void> {

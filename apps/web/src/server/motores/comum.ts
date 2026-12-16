@@ -8,7 +8,7 @@ import { z } from "zod";
 export const decimal = z.string().regex(/^-?\d+(\.\d+)?$/, "esperado um decimal em texto, como 88.00");
 
 /** Data no formato AAAA-MM-DD. */
-export const dataIso = z.iso.date();
+export const dataIso = z.iso.date({ error: "Data inválida: use o formato AAAA-MM-DD." });
 
 /** Erro de um item no cálculo com observabilidade (o resto da operação segue calculado). */
 export const erroItemSchema = z
