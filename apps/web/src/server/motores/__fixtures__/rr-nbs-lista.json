@@ -1,0 +1,62 @@
+[
+ {
+  "codigo": "109055000",
+  "descricao": "Serviços de consultoria financeira"
+ },
+ {
+  "codigo": "110014000",
+  "descricao": "Serviços de consultoria imobiliária"
+ },
+ {
+  "codigo": "111032100",
+  "descricao": "Licenciamento de direitos de produção, distribuição ou comercialização de programas de computador (software)"
+ },
+ {
+  "codigo": "111032200",
+  "descricao": "Licenciamento de direitos de uso de programas de computador (software)"
+ },
+ {
+  "codigo": "111032900",
+  "descricao": "Licenciamento de direitos sobre programas de computador (software) e bancos de dados não classificado em subposições anteriores"
+ },
+ {
+  "codigo": "111062000",
+  "descricao": "Cessão temporária de direitos sobre programas de computador (software)"
+ },
+ {
+  "codigo": "111072000",
+  "descricao": "Cessão definitiva de direitos sobre programas de computador (software)"
+ },
+ {
+  "codigo": "113011000",
+  "descricao": "Serviços de representação e consultoria jurídica criminal"
+ },
+ {
+  "codigo": "113012000",
+  "descricao": "Serviços de representação e consultoria jurídica em outras áreas do direito, exceto consultoria tributária"
+ },
+ {
+  "codigo": "113022100",
+  "descricao": "Serviços de contabilidade"
+ },
+ {
+  "codigo": "113031000",
+  "descricao": "Serviços de consultoria tributária para pessoas jurídicas"
+ },
+ {
+  "codigo": "113032000",
+  "descricao": "Serviços de consultoria tributária para pessoas físicas"
+ },
+ {
+  "codigo": "114011100",
+  "descricao": "Serviços de consultoria em gestão estratégica"
+ },
+ {
+  "codigo": "114011200",
+  "descricao": "Serviços de consultoria em gestão financeira"
+ },
+ {
+  "codigo": "114011300",
+  "descricao": "Serviços de consultoria em gestão de recursos humanos"
+ }
+]

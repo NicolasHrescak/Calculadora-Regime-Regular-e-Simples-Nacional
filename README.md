@@ -16,14 +16,15 @@ Os cálculos usam os **motores oficiais** publicados pela Receita Federal, sem a
 > não indica sozinho qual regime é o mais vantajoso para a empresa.
 
 Arquitetura, decisões e descobertas sobre as APIs oficiais: [docs/arquitetura.md](docs/arquitetura.md).
+Etapas até o projeto ficar pronto: [docs/roteiro.md](docs/roteiro.md).
 
 ## Situação
 
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1 | Motores oficiais em Docker + banco compartilhado + smoke test | **Concluída** |
-| 2 | Aplicação web Next.js (front + BFF) conversando com os motores | Próxima |
-| 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | A fazer |
+| 2 | Aplicação web Next.js (front + BFF) conversando com os motores | **Concluída** |
+| 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | Próxima |
 | 4 | Formulário em 3 passos + dashboard comparativo | A fazer |
 | 5 | Limite de uso por IP, avisos legais, deploy | A fazer |
 
@@ -36,22 +37,25 @@ Windows/macOS) e cerca de 3 GB de memória livres.
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 ```
 
-O primeiro build baixa o código oficial, compila as duas APIs e gera o banco: leva alguns minutos.
-Os seguintes usam cache.
+O primeiro build baixa o código oficial, compila as duas APIs e o app web e gera o banco: leva
+alguns minutos. Os seguintes usam cache.
 
-Acompanhe até as duas APIs aparecerem como `healthy` (cerca de 1 minuto depois de subir):
+Acompanhe até os três serviços aparecerem como `healthy` (cerca de 1 minuto depois de subir):
 
 ```bash
 docker compose ps
 ```
 
-Com o `docker-compose.dev.yml`, as APIs ficam acessíveis só na sua máquina:
-
+- Simulador: http://localhost:3000 (status técnico e busca de produtos/serviços em http://localhost:3000/status)
 - Swagger do Regime Regular: http://localhost:8080/api/swagger-ui.html
 - Swagger do Simples Nacional: http://localhost:8082/api/swagger-ui.html
 
-Sem o arquivo dev (`docker compose up -d --build`), nenhuma porta é publicada: é o modo de produção,
-em que só a aplicação web (etapa 2) conversa com as APIs.
+Os dois Swaggers só existem com o `docker-compose.dev.yml`, que publica as APIs apenas na sua máquina.
+Sem ele (`docker compose up -d --build`), só a aplicação web fica acessível: é o modo de produção.
+A porta do simulador pode ser trocada com a variável `WEB_PORTA`.
+
+Ao subir, o app web monta em segundo plano o índice de busca de NCM (cerca de 30 segundos). Até lá,
+a busca por descrição usa só a descrição curta de cada código.
 
 ### Teste automático
 
@@ -59,7 +63,8 @@ em que só a aplicação web (etapa 2) conversa com as APIs.
 ./scripts/smoke-test.sh
 ```
 
-Confere consultas e cálculos reais nos dois motores, com os exemplos de `scripts/exemplos/`.
+Confere consultas e cálculos reais nos dois motores (com os exemplos de `scripts/exemplos/`) e as
+rotas do app web, inclusive a busca por descrição.
 No Windows, rode no Git Bash ou no WSL.
 
 ### Parar
@@ -71,8 +76,9 @@ docker compose down
 ## Estrutura
 
 ```
-docker-compose.yml        motores + banco (produção: sem portas publicadas)
-docker-compose.dev.yml    publica as APIs em 127.0.0.1 para Swagger e testes
+docker-compose.yml        app web + motores + banco (só a web publica porta)
+docker-compose.dev.yml    publica também as APIs em 127.0.0.1, para Swagger e testes
+apps/web/                 aplicação web Next.js: telas e BFF (veja apps/web/README.md)
 docker/db-init/           gera o banco SQLite oficial (Flyway) e o copia para o volume compartilhado
 engines/Dockerfile        compila e empacota um motor oficial a partir de um commit fixo
 scripts/smoke-test.sh     teste das duas APIs
@@ -90,5 +96,6 @@ As versões ficam fixas por commit em `docker-compose.yml` (`x-versoes`). Para a
 
 Se um resultado mudar, o teste falha de propósito, para a mudança ser conferida antes de ir para produção.
 
-As imagens base são do Microsoft Build of OpenJDK 25 (`mcr.microsoft.com/openjdk/jdk:25-ubuntu`).
+As imagens base dos motores são do Microsoft Build of OpenJDK 25 (`mcr.microsoft.com/openjdk/jdk:25-ubuntu`).
 Para usar outra distribuição do Java 25, passe `BUILD_IMAGE` e `RUNTIME_IMAGE` como `args` do build.
+A do app web é a oficial do Node (`node:22-alpine`); troque com o argumento `NODE_IMAGE`.
