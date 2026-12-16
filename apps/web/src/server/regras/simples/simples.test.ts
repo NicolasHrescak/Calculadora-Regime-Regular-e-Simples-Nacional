@@ -10,7 +10,8 @@ import {
   linhaParaMotor,
   rbt12Proporcional,
 } from "./aliquota-efetiva";
-import { parametrosDoAno, reparticaoNoAno } from "./transicao";
+import { TABELAS_LC214 } from "./tabelas-lc214";
+import { regrasDaFaixa } from "./transicao";
 
 const soma = (valores: object) =>
   Object.values(valores).reduce((total, v) => total.mais(v), dec(0n)).fixo(2);
@@ -40,38 +41,67 @@ describe("tabelas da LC 123 (Anexos I a V)", () => {
   });
 });
 
-describe("transição da Reforma Tributária", () => {
-  it("2027: PIS + Cofins viram CBS + IBS (tabelas publicadas da LC 214)", () => {
-    const anexoI = reparticaoNoAno(ANEXOS.I.faixas[0], 2027);
-    expect(anexoI.cbs?.fixo(2)).toBe("15.33");
-    expect(anexoI.ibs?.fixo(2)).toBe("0.17");
-    expect(anexoI.pis).toBeUndefined();
+describe("transição da Reforma Tributária (LC 214/2025 + LC 227/2026)", () => {
+  const rep = (anexo: "I" | "II" | "III" | "IV" | "V", faixa: number, ano: number) =>
+    Object.fromEntries(Object.entries(regrasDaFaixa(anexo, faixa, ano).reparticao).map(([t, v]) => [t, v.fixo(2)]));
 
-    const anexoIII = reparticaoNoAno(ANEXOS.III.faixas[0], 2027);
-    expect([anexoIII.cbs?.fixo(2), anexoIII.ibs?.fixo(2)]).toEqual(["15.43", "0.17"]);
+  it("2027-2028: PIS + Cofins viram CBS + IBS", () => {
+    expect(rep("I", 1, 2027)).toMatchObject({ cbs: "15.33", ibs: "0.17", icms: "34.00" });
+    expect(rep("III", 1, 2028)).toMatchObject({ cbs: "15.43", ibs: "0.17", iss: "33.50" });
+    expect(rep("I", 1, 2027).pis).toBeUndefined();
   });
 
-  it("até 2026 a tabela não muda", () => {
-    expect(reparticaoNoAno(ANEXOS.I.faixas[0], 2026).cbs).toBeUndefined();
-    expect(parametrosDoAno(2026).cbsIbsNoDas).toBe(false);
-  });
-
-  it("2029 a 2033: ICMS e ISS passam gradualmente para o IBS", () => {
-    const icms = (ano: number) => reparticaoNoAno(ANEXOS.I.faixas[0], ano).icms?.fixo(2);
-    expect([2028, 2029, 2030, 2031, 2032, 2033].map(icms)).toEqual(["34.00", "30.60", "27.20", "23.80", "20.40", undefined]);
-    expect(reparticaoNoAno(ANEXOS.I.faixas[0], 2033).ibs?.fixo(2)).toBe("34.17");
-    expect(parametrosDoAno(2029).tetoIss.fixo(2)).toBe("4.50");
-  });
-
-  it.each([2026, 2027, 2029, 2031, 2033])("a repartição continua somando 100%% em %i", (ano) => {
-    for (const n of NUMEROS_ANEXO) {
-      for (const faixa of ANEXOS[n].faixas) expect(soma(reparticaoNoAno(faixa, ano)), `${n}/${faixa.numero}`).toBe("100.00");
+  it.each(NUMEROS_ANEXO)("Anexo %s, faixas 1 a 5 de 2027: CBS + IBS = PIS + Cofins da LC 123, demais tributos iguais", (n) => {
+    for (let f = 1; f <= 5; f++) {
+      const lc123 = ANEXOS[n].faixas[f - 1].reparticao;
+      const lc214 = regrasDaFaixa(n, f, 2027).reparticao;
+      expect(lc214.cbs!.mais(lc214.ibs!).fixo(2), `faixa ${f}`).toBe(dec(lc123.pis!).mais(lc123.cofins!).fixo(2));
+      for (const t of ["irpj", "csll", "cpp", "ipi", "icms", "iss"] as const) {
+        expect(lc214[t]?.fixo(2), `faixa ${f}, ${t}`).toBe(lc123[t] === undefined ? undefined : dec(lc123[t]).fixo(2));
+      }
     }
   });
 
-  it("6ª faixa: alíquota nominal 0,10 ponto menor em 2027 e 2028", () => {
-    expect(calcularAnexo("I", dec("4000000"), 2027).aliquotaNominal).toBe("18.90");
-    expect(calcularAnexo("I", dec("4000000"), 2029).aliquotaNominal).toBe("19.00");
+  it("até 2026 vale a LC 123, sem CBS/IBS", () => {
+    const r = regrasDaFaixa("I", 1, 2026);
+    expect(r.cbsIbsNoDas).toBe(false);
+    expect(r.reparticao.cbs).toBeUndefined();
+    expect(r.fonte).toContain("LC 123");
+  });
+
+  it("2029 a 2033: ICMS e ISS passam ao IBS; a CBS fica com todo o antigo PIS + Cofins", () => {
+    const icms = (ano: number) => rep("I", 1, ano).icms;
+    expect([2028, 2029, 2030, 2031, 2032, 2033].map(icms)).toEqual(["34.00", "30.60", "27.20", "23.80", "20.40", undefined]);
+    expect(rep("I", 1, 2029)).toMatchObject({ cbs: "15.50", ibs: "3.40" });
+    expect(rep("I", 1, 2033)).toMatchObject({ cbs: "15.50", ibs: "34.00" });
+    expect(rep("III", 1, 2033).iss).toBeUndefined();
+  });
+
+  it("6ª faixa em 2027-2028: nominal 0,10 ponto menor e repartição própria, sem IBS", () => {
+    expect(regrasDaFaixa("I", 6, 2027).aliquota.fixo(2)).toBe("18.90");
+    expect(rep("I", 6, 2027)).toEqual({ irpj: "13.58", csll: "10.06", cbs: "34.02", cpp: "42.34" });
+    expect(regrasDaFaixa("I", 6, 2029).aliquota.fixo(2)).toBe("19.00");
+  });
+
+  it("teto do ISS na 5ª faixa cai de 5% (2027) a 3% (2032) e some em 2033", () => {
+    const teto = (ano: number) => regrasDaFaixa("III", 5, ano).tetoIss?.teto.fixo(1);
+    expect([2026, 2027, 2029, 2030, 2031, 2032, 2033].map(teto)).toEqual(["5.0", "5.0", "4.5", "4.0", "3.5", "3.0", undefined]);
+    expect(regrasDaFaixa("III", 4, 2029).tetoIss).toBeUndefined();
+  });
+
+  it("as tabelas extraídas da lei somam 100% em todas as faixas e períodos", () => {
+    for (const n of NUMEROS_ANEXO) {
+      for (const periodo of TABELAS_LC214[n]) {
+        expect(periodo.faixas).toHaveLength(6);
+        periodo.reparticao.forEach((r, i) => expect(soma(r), `${n} ${periodo.de} faixa ${i + 1}`).toBe("100.00"));
+      }
+    }
+  });
+
+  it("cobre todos os anos de 2027 em diante, sem lacunas", () => {
+    for (const n of NUMEROS_ANEXO) {
+      for (let ano = 2027; ano <= 2040; ano++) expect(() => regrasDaFaixa(n, 1, ano), `${n} ${ano}`).not.toThrow();
+    }
   });
 });
 
@@ -100,15 +130,23 @@ describe("alíquota efetiva", () => {
     expect(calcularAnexo("I", dec("100000"), 2027).aliquotaEfetiva).toBe("4.0000");
   });
 
-  it("Anexo III, 5ª faixa: ISS limitado a 5% e o excesso vai para os tributos federais (regra da LC 123)", () => {
-    // Efetiva acima de 14,92537%: a LC 123 fixa IRPJ = (efetiva − 5%) × 6,02%, CPP × 65,26% ...
+  it("Anexo III, 5ª faixa (LC 123): ISS limitado a 5% e os demais pela fórmula da lei", () => {
+    // Efetiva acima de 14,92537%: IRPJ = (efetiva − 5%) × 6,02%, CPP × 65,26% ...
     const r = calcularAnexo("III", dec("3500000"), 2026);
     const efetiva = Number(r.aliquotaEfetiva);
     expect(efetiva).toBeGreaterThan(14.92537);
     expect(r.porTributo.iss).toBe("5.0000");
-    expect(Number(r.porTributo.irpj)).toBeCloseTo((efetiva - 5) * 0.0602, 2);
-    expect(Number(r.porTributo.cpp)).toBeCloseTo((efetiva - 5) * 0.6526, 2);
-    expect(Number(soma(r.porTributo))).toBeCloseTo(efetiva, 3);
+    expect(Number(r.porTributo.irpj)).toBeCloseTo((efetiva - 5) * 0.0602, 4);
+    expect(Number(r.porTributo.cpp)).toBeCloseTo((efetiva - 5) * 0.6526, 4);
+    expect(Number(soma(r.porTributo))).toBeCloseTo(efetiva, 2);
+  });
+
+  it("Anexo III, 5ª faixa (2029, LC 227): ISS limitado a 4,5% e parte do excedente vai ao IBS", () => {
+    const r = calcularAnexo("III", dec("3500000"), 2029);
+    const efetiva = Number(r.aliquotaEfetiva);
+    expect(r.porTributo.iss).toBe("4.5000");
+    expect(Number(r.pIBSSN)).toBeCloseTo((efetiva - 4.5) * 0.048, 4);
+    expect(Number(r.pCBSSN)).toBeCloseTo((efetiva - 4.5) * 0.2233, 4);
   });
 
   it("com o teto do ISS, o par 'sem redistribuição' fica abaixo do padrão", () => {
@@ -121,14 +159,16 @@ describe("alíquota efetiva", () => {
   it("acima do sublimite: sem IBS no DAS e com aviso", () => {
     const r = calcularAliquotasSimples({ rbt12: "4000000", ano: 2027 });
     expect(r.impedimentoSublimite).toBe(true);
-    expect(r.anexos.I.pIBSSN).toBeNull();
-    expect(r.situacao).toBe("estimativa");
+    expect(r.anexos.I).toMatchObject({ faixa: 6, aliquotaNominal: "18.90", pIBSSN: null });
     expect(r.avisos.join(" ")).toContain("sublimite");
   });
 
-  it("2029 em diante é estimativa", () => {
-    expect(calcularAliquotasSimples({ rbt12: "500000", ano: 2029 }).situacao).toBe("estimativa");
-    expect(calcularAliquotasSimples({ rbt12: "500000", ano: 2027 }).situacao).toBe("conferida");
+  it("todas as alíquotas vêm de tabelas da lei, com a fonte", () => {
+    for (const ano of [2026, 2027, 2029, 2033]) {
+      const r = calcularAliquotasSimples({ rbt12: "500000", ano });
+      expect(r.situacao).toBe("conferida");
+      expect(r.anexos.I.fonte).toContain(ano < 2027 ? "LC 123" : "LC 214");
+    }
   });
 
   it("antes de 2027 avisa que não há CBS/IBS no DAS", () => {

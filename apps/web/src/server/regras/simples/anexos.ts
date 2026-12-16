@@ -1,15 +1,13 @@
 /**
  * Tabelas dos Anexos I a V da Lei Complementar 123/2006, na redação da LC 155/2016 (em vigor
- * desde 2018): faixas de receita bruta em 12 meses (RBT12), alíquota nominal, parcela a deduzir
- * e percentual de repartição dos tributos em cada faixa.
+ * de 2018 a 2026): faixas de receita bruta em 12 meses (RBT12), alíquota nominal, parcela a
+ * deduzir e percentual de repartição dos tributos em cada faixa.
  *
- * Conferência: cada faixa soma 100% (teste automático), e a parte de PIS + Cofins das faixas 3
- * dos Anexos I, II, IV e V reproduz as alíquotas do teste oficial da Receita Federal
- * (calculadora-rtc-simples-nacional, contribuinte de teste em 03/2027, RBT12 = R$ 720.000).
+ * Conferência: cada faixa soma 100%, a alíquota efetiva é contínua da 1ª à 5ª faixa (testes), e
+ * as tabelas de 2029 da LC 214/2025 (que mantêm alíquotas e parcelas e só trocam PIS + Cofins por
+ * CBS e parte do ICMS/ISS por IBS) batem com estas em todos os anexos e faixas.
  *
- * A partir de 2027 a LC 214/2025 (Anexos XVIII a XXII) troca PIS e Cofins por CBS e IBS no DAS e,
- * de 2029 a 2033, ICMS e ISS por IBS. Essas conversões ficam em transicao.ts; aqui está só a base.
- *
+ * De 2027 em diante valem as tabelas da LC 214/2025 (tabelas-lc214.ts); ver transicao.ts.
  * Valores como texto, para uso com Decimal (sem perda de precisão).
  */
 
@@ -38,10 +36,10 @@ export interface Anexo {
   descricao: string;
   faixas: Faixa[];
   /**
-   * Anexos III e IV: na 5ª faixa, quando a alíquota efetiva passa do limite indicado, o ISS fica
-   * em 5% e a diferença vai, proporcionalmente, para os tributos federais da faixa.
+   * Anexos III e IV: na 5ª faixa, quando o ISS passaria de 5%, ele fica em 5% e cada tributo
+   * federal = (alíquota efetiva − 5%) × multiplicador (notas dos anexos da LC 123).
    */
-  tetoIss?: boolean;
+  tetoIss5aFaixa?: { teto: string; multiplicadores: Reparticao };
 }
 
 /** Limite do Simples Nacional (RBT12) e sublimite para ICMS/ISS (e IBS) dentro do DAS. */
@@ -105,7 +103,10 @@ export const ANEXOS: Record<NumeroAnexo, Anexo> = {
   III: {
     numero: "III",
     descricao: "Serviços (inclusive os sujeitos ao Fator R com folha ≥ 28%)",
-    tetoIss: true,
+    tetoIss5aFaixa: {
+      teto: "5",
+      multiplicadores: { irpj: "6.02", csll: "5.26", cofins: "19.28", pis: "4.18", cpp: "65.26" },
+    },
     faixas: faixas(
       ["6.00", "11.20", "13.50", "16.00", "21.00", "33.00"],
       ["0", "9360.00", "17640.00", "35640.00", "125640.00", "648000.00"],
@@ -123,7 +124,10 @@ export const ANEXOS: Record<NumeroAnexo, Anexo> = {
   IV: {
     numero: "IV",
     descricao: "Serviços (CPP fora do DAS: construção, vigilância, limpeza, advocacia...)",
-    tetoIss: true,
+    tetoIss5aFaixa: {
+      teto: "5",
+      multiplicadores: { irpj: "31.33", csll: "32.00", cofins: "30.13", pis: "6.54" },
+    },
     faixas: faixas(
       ["4.50", "9.00", "10.20", "14.00", "22.00", "33.00"],
       ["0", "8100.00", "12420.00", "39780.00", "183780.00", "828000.00"],
@@ -158,6 +162,3 @@ export const ANEXOS: Record<NumeroAnexo, Anexo> = {
 };
 
 export const NUMEROS_ANEXO: NumeroAnexo[] = ["I", "II", "III", "IV", "V"];
-
-/** Tributos federais (para onde vai o excesso de ISS acima do teto, conforme a LC 123). */
-export const FEDERAIS: Tributo[] = ["irpj", "csll", "cofins", "pis", "cpp", "ipi", "cbs"];

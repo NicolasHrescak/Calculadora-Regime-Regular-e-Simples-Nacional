@@ -1,7 +1,7 @@
 import type { AliquotasEfetivas } from "../../motores/simples-nacional";
 import { dec, type Decimal } from "../decimal";
-import { ANEXOS, FEDERAIS, LIMITE_SIMPLES, NUMEROS_ANEXO, SUBLIMITE, type Faixa, type NumeroAnexo, type Tributo } from "./anexos";
-import { parametrosDoAno, reparticaoNoAno, type Situacao } from "./transicao";
+import { ANEXOS, LIMITE_SIMPLES, NUMEROS_ANEXO, SUBLIMITE, type Faixa, type NumeroAnexo, type Tributo } from "./anexos";
+import { regrasDaFaixa, type Situacao } from "./transicao";
 
 /**
  * Alíquota efetiva do Simples Nacional a partir da receita bruta dos últimos 12 meses (RBT12),
@@ -39,6 +39,8 @@ export interface ResultadoAnexo {
   /** Anexos com ISS: o par quando o ISS não entra no DAS (sem a redistribuição do excesso). */
   semRedistribuicaoISS?: { pCBSSN: string; pIBSSN: string | null };
   situacao: Situacao;
+  /** Norma de onde vêm as tabelas usadas. */
+  fonte: string;
 }
 
 export interface ResultadoSimples {
@@ -72,28 +74,23 @@ export function encontrarFaixa(anexo: NumeroAnexo, rbt12: Decimal): Faixa {
 }
 
 export function calcularAnexo(anexo: NumeroAnexo, rbt12: Decimal, ano: number): ResultadoAnexo {
-  const faixa = encontrarFaixa(anexo, rbt12);
-  const p = parametrosDoAno(ano);
-  const nominal = dec(faixa.aliquota).menos(faixa.numero === 6 ? p.reducaoNominalFaixa6 : dec(0n));
-  const efetiva = rbt12.vezes(nominal).menos(dec(faixa.deduzir).vezes("100")).dividido(rbt12);
-  const reparticao = reparticaoNoAno(faixa, ano);
+  const regras = regrasDaFaixa(anexo, encontrarFaixa(anexo, rbt12).numero, ano);
+  const efetiva = rbt12.vezes(regras.aliquota).menos(regras.deduzir.vezes("100")).dividido(rbt12);
 
-  // Parte de cada tributo, sem teto.
+  // Parte de cada tributo pela repartição da faixa.
   const semTeto: Partial<Record<Tributo, Decimal>> = {};
-  for (const [tributo, percentual] of Object.entries(reparticao) as [Tributo, Decimal][]) {
+  for (const [tributo, percentual] of Object.entries(regras.reparticao) as [Tributo, Decimal][]) {
     semTeto[tributo] = efetiva.vezes(percentual).dividido("100");
   }
 
-  // Teto do ISS: o excesso vai para os tributos federais da faixa, na proporção da repartição.
-  const comTeto = { ...semTeto };
-  const iss = semTeto.iss;
-  if (iss && iss.maiorQue(p.tetoIss)) {
-    const excesso = iss.menos(p.tetoIss);
-    comTeto.iss = p.tetoIss;
-    const federais = FEDERAIS.filter((t) => reparticao[t]);
-    const somaFederais = federais.reduce((soma, t) => soma.mais(reparticao[t]!), dec(0n));
-    for (const t of federais) {
-      comTeto[t] = semTeto[t]!.mais(excesso.vezes(reparticao[t]!).dividido(somaFederais));
+  // Teto do ISS (5ª faixa dos Anexos III e IV): ISS = teto e os demais pela fórmula da lei.
+  let comTeto = semTeto;
+  const teto = regras.tetoIss;
+  if (teto && semTeto.iss?.maiorQue(teto.teto)) {
+    const excedente = efetiva.menos(teto.teto);
+    comTeto = { iss: teto.teto };
+    for (const [tributo, multiplicador] of Object.entries(teto.multiplicadores) as [Tributo, Decimal][]) {
+      comTeto[tributo] = excedente.vezes(multiplicador).dividido("100");
     }
   }
 
@@ -103,17 +100,17 @@ export function calcularAnexo(anexo: NumeroAnexo, rbt12: Decimal, ano: number): 
     pIBSSN: impedimento ? null : (valores.ibs ?? dec(0n)).fixo(4),
   });
 
-  const comIss = Boolean(reparticao.iss);
   return {
     anexo,
-    faixa: faixa.numero,
-    aliquotaNominal: nominal.fixo(2),
-    parcelaDeduzir: dec(faixa.deduzir).fixo(2),
+    faixa: regras.faixa,
+    aliquotaNominal: regras.aliquota.fixo(2),
+    parcelaDeduzir: regras.deduzir.fixo(2),
     aliquotaEfetiva: efetiva.fixo(4),
     porTributo: Object.fromEntries(Object.entries(comTeto).map(([t, v]) => [t, v.fixo(4)])),
     ...par(comTeto),
-    ...(comIss ? { semRedistribuicaoISS: par(semTeto) } : {}),
-    situacao: faixa.numero === 6 && p.cbsIbsNoDas ? "estimativa" : p.situacao,
+    ...(semTeto.iss ? { semRedistribuicaoISS: par(semTeto) } : {}),
+    situacao: regras.situacao,
+    fonte: regras.fonte,
   };
 }
 
@@ -138,11 +135,6 @@ export function calcularAliquotasSimples({ rbt12, ano, folha12 }: EntradaSimples
     );
   }
   const situacao: Situacao = Object.values(anexos).some((a) => a.situacao === "estimativa") ? "estimativa" : "conferida";
-  if (situacao === "estimativa") {
-    avisos.push(
-      "Parte destas alíquotas é estimativa: a repartição da 6ª faixa e a de 2029 em diante ainda não foram conferidas com o texto oficial da LC 214/2025.",
-    );
-  }
 
   let fatorR: boolean | undefined;
   let percentualFatorR: string | undefined;

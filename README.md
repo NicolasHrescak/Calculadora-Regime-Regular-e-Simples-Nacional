@@ -25,7 +25,7 @@ Fonte e situação de cada alíquota usada pelo simulador: [docs/fontes-legais.m
 |---|---|---|
 | 1 | Motores oficiais em Docker + banco compartilhado + smoke test | **Concluída** |
 | 2 | Aplicação web Next.js (front + BFF) conversando com os motores | **Concluída** |
-| 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | **Concluída** (conferência pendente) |
+| 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | **Concluída** |
 | 4 | Formulário em 3 passos + dashboard comparativo | Próxima |
 | 5 | Limite de uso por IP, avisos legais, deploy | A fazer |
 
@@ -84,6 +84,7 @@ docker/db-init/           gera o banco SQLite oficial (Flyway) e o copia para o 
 engines/Dockerfile        compila e empacota um motor oficial a partir de um commit fixo
 scripts/smoke-test.sh     teste das duas APIs
 scripts/exemplos/         operações de exemplo (também servem de referência para o BFF)
+scripts/lei/              extração das tabelas do Simples do texto oficial da LC 214/2025
 docs/arquitetura.md       arquitetura, decisões e descobertas
 ```
 

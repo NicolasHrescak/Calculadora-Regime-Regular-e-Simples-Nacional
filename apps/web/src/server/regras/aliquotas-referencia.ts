@@ -6,8 +6,9 @@ import { dec } from "./decimal";
  *
  * Situação de cada ano:
  * - "oficial": está no banco oficial da calculadora da Receita.
- * - "publicada": fixada em norma publicada, confirmada por várias fontes; falta conferir no texto
- *   oficial (Diário Oficial / Planalto, bloqueados na rede onde o simulador foi desenvolvido).
+ * - "publicada": fixada em norma publicada e conferida na LC 214/2025 (texto do Planalto); o valor
+ *   da referência da CBS (Resolução do Senado nº 61/2026) foi confirmado em várias fontes, mas o
+ *   Diário Oficial não estava acessível para conferência direta.
  * - "estimativa": hipótese do simulador, até haver valor oficial. O usuário pode trocar.
  *
  * Fontes e o que falta conferir: docs/fontes-legais.md.
@@ -39,9 +40,8 @@ const FATOR_IBS: Record<number, string> = { 2029: "0.1", 2030: "0.2", 2031: "0.3
 const CBS_REFERENCIA_2027 = "10.5";
 
 const FONTE_2027 =
-  "Resolução do Senado Federal nº 61/2026 (DOU de 11/12/2026): alíquota de referência da CBS de 10,5% para 2027, " +
-  "cobrada com redução de 0,1 ponto em 2027 e 2028 (10,4%) por causa do IBS de 0,1% (0,05% estadual + 0,05% municipal) " +
-  "previsto na LC 214/2025 para esses anos.";
+  "CBS: referência de 10,5% para 2027 (Resolução do Senado Federal nº 61/2026, DOU de 11/12/2026), reduzida em 0,1 ponto " +
+  "em 2027 e 2028 (LC 214/2025, art. 347) = 10,4%. IBS: 0,05% estadual + 0,05% municipal (LC 214/2025, art. 344).";
 
 export function aliquotasDoAno(ano: number): AliquotasDoAno {
   if (!Number.isInteger(ano) || ano < 2026 || ano > 2100) {
@@ -54,7 +54,9 @@ export function aliquotasDoAno(ano: number): AliquotasDoAno {
       ibsEstadual: "0.10",
       ibsMunicipal: "0.00",
       situacao: "oficial",
-      fonte: "Banco oficial da calculadora da Receita (tabela ALIQUOTA_REFERENCIA, versão V0074): ano de teste.",
+      fonte:
+        "LC 214/2025, arts. 343 (IBS estadual 0,1%) e 346 (CBS 0,9%): ano de teste; os mesmos valores do banco oficial " +
+        "da calculadora (ALIQUOTA_REFERENCIA, V0074).",
     };
   }
   if (ano <= 2028) {
@@ -78,7 +80,8 @@ export function aliquotasDoAno(ano: number): AliquotasDoAno {
     situacao: "estimativa",
     fonte:
       `CBS: referência de 2027 (10,5%), sem a redução de 2027-2028. IBS: ${fator.vezes(100).fixo(0)}% de uma alíquota cheia ` +
-      "estimada em 17,7% (estimativa do Ministério da Fazenda), dividida 85% estadual e 15% municipal.",
+      "estimada em 17,7% (estimativa do Ministério da Fazenda), dividida 85% estadual e 15% municipal. As referências " +
+      "oficiais serão calculadas pela arrecadação (LC 214/2025, arts. 353 a 365).",
   };
 }
 
