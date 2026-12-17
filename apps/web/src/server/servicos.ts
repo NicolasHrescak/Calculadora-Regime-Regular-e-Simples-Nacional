@@ -3,7 +3,7 @@ import { lerConfigMotores, type ConfigMotores } from "./config";
 import { IndiceNbs, type ResultadoNbs } from "./busca/nbs";
 import { IndiceNcm, type ResultadoNcm, type SituacaoIndice } from "./busca/ncm";
 import { ehErroMotor, type NomeMotor } from "./http";
-import { criarClienteRegimeRegular, type Municipio, type Uf } from "./motores/regime-regular";
+import { criarClienteRegimeRegular, type Municipio, type NcmConsulta, type Uf } from "./motores/regime-regular";
 import { criarClienteSimplesNacional, type AtividadeSimples } from "./motores/simples-nacional";
 import { simular, type ResultadoSimulacao } from "./simulacao/simular";
 import { singleton } from "./singleton";
@@ -57,6 +57,7 @@ export function criarServicos(config: ConfigMotores, fetchImpl?: typeof fetch) {
   const cacheAtividades = criarCache<AtividadeSimples[]>({ ttlMs: TTL.referencia, maxEntradas: 12 });
   const cacheNbs = criarCache<IndiceNbs>({ ttlMs: TTL.referencia, maxEntradas: 3 });
   const cacheNcm = criarCache<IndiceNcm>({ ttlMs: TTL.referencia, maxEntradas: 3 });
+  const cacheNcmConsulta = criarCache<NcmConsulta>({ ttlMs: TTL.referencia, maxEntradas: 2000 });
   let ultimoIndiceNcm: { mes: string; indice: IndiceNcm } | undefined;
 
   function indiceNbs(mes: string): Promise<IndiceNbs> {
@@ -98,6 +99,8 @@ export function criarServicos(config: ConfigMotores, fetchImpl?: typeof fetch) {
     },
 
     ufs: () => cacheUfs.obter("ufs", regimeRegular.ufs),
+
+    consultarNcm: (ncm: string, data: string) => cacheNcmConsulta.obter(`${ncm}:${data}`, () => regimeRegular.consultarNcm(ncm, data)),
 
     municipios: (siglaUf: string) => cacheMunicipios.obter(siglaUf, () => regimeRegular.municipios(siglaUf)),
 
