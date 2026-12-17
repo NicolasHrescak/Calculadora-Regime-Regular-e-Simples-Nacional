@@ -8,8 +8,8 @@ pronta e o que depende do dono do projeto. Decisões e descobertas técnicas: [a
 | 1. Fundação | Médio | Não | **Concluída** |
 | 2. App web + BFF | Médio | Não | **Concluída** |
 | 3. Regras próprias | **Grande** | Extratos do PGDAS-D (ajuda muito) | **Concluída** |
-| 4. Telas do MVP | Grande | Decisão sobre compras; revisão dos textos | Próxima |
-| 5. Produção | Médio | Hospedagem, domínio, nome | A fazer |
+| 4. Telas do MVP | Grande | Decisão sobre compras; revisão dos textos | **Concluída** |
+| 5. Produção | Médio | Hospedagem, domínio, nome | Próxima |
 | Fase 2 | Grande | Prioridades | Depois do MVP |
 
 ## Etapa 1: Fundação (concluída)
@@ -56,7 +56,7 @@ Reproduz o teste oficial da Receita (2027, Anexos I, II e V, até a 4ª casa). *
 extratos reais do PGDAS-D; trocar as alíquotas estimadas do Regime Regular de 2028 em diante pelas
 oficiais quando forem fixadas.
 
-## Etapa 4: Telas do MVP
+## Etapa 4: Telas do MVP (concluída)
 
 1. Início: o que a reforma muda, em linguagem simples, e "Simular".
 2. Passo 1, empresa: atividade, faturamento 12 meses, folha (se houver Fator R) ou alíquota do PGDAS-D.
@@ -71,6 +71,12 @@ oficiais quando forem fixadas.
 
 **Depende do dono:** decidir se pedimos uma estimativa opcional de compras com crédito; revisão dos textos
 por um contador.
+
+Entregue: página inicial; `/simular` com os 3 passos e o resultado (destaque, cartões, barras, avisos,
+detalhes técnicos com a memória de cálculo oficial, glossário); `POST /api/simular`; teste de ponta a
+ponta no navegador (`scripts/e2e/simulacao.cjs`, computador e celular). **Pendente:** créditos das
+compras da empresa (decisão do dono; hoje há um aviso no resultado), revisão dos textos por um contador,
+ampliar os sinônimos da busca com buscas reais.
 
 ## Etapa 5: Produção
 

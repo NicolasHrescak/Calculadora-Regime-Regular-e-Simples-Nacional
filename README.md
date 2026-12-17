@@ -26,8 +26,8 @@ Fonte e situação de cada alíquota usada pelo simulador: [docs/fontes-legais.m
 | 1 | Motores oficiais em Docker + banco compartilhado + smoke test | **Concluída** |
 | 2 | Aplicação web Next.js (front + BFF) conversando com os motores | **Concluída** |
 | 3 | Cálculo da alíquota efetiva do Simples + tabela de alíquotas de referência por ano | **Concluída** |
-| 4 | Formulário em 3 passos + dashboard comparativo | Próxima |
-| 5 | Limite de uso por IP, avisos legais, deploy | A fazer |
+| 4 | Formulário em 3 passos + dashboard comparativo | **Concluída** |
+| 5 | Limite de uso por IP, avisos legais, deploy | Próxima |
 
 ## Como rodar
 
@@ -47,7 +47,7 @@ Acompanhe até os três serviços aparecerem como `healthy` (cerca de 1 minuto d
 docker compose ps
 ```
 
-- Simulador: http://localhost:3000 (status técnico e busca de produtos/serviços em http://localhost:3000/status)
+- Simulador: http://localhost:3000 → "Simular uma venda" (status técnico em http://localhost:3000/status)
 - Swagger do Regime Regular: http://localhost:8080/api/swagger-ui.html
 - Swagger do Simples Nacional: http://localhost:8082/api/swagger-ui.html
 
@@ -68,6 +68,15 @@ Confere consultas e cálculos reais nos dois motores (com os exemplos de `script
 rotas do app web, inclusive a busca por descrição.
 No Windows, rode no Git Bash ou no WSL.
 
+### Teste no navegador
+
+Preenche os 3 passos como um usuário e confere o resultado, no tamanho de computador e de celular
+(precisa do Playwright com o Chromium: `npm i -g playwright && npx playwright install chromium`):
+
+```bash
+node scripts/e2e/simulacao.cjs http://127.0.0.1:3000
+```
+
 ### Parar
 
 ```bash
@@ -84,6 +93,7 @@ docker/db-init/           gera o banco SQLite oficial (Flyway) e o copia para o 
 engines/Dockerfile        compila e empacota um motor oficial a partir de um commit fixo
 scripts/smoke-test.sh     teste das duas APIs
 scripts/exemplos/         operações de exemplo (também servem de referência para o BFF)
+scripts/e2e/              teste de ponta a ponta no navegador (Playwright)
 scripts/lei/              extração das tabelas do Simples do texto oficial da LC 214/2025
 docs/arquitetura.md       arquitetura, decisões e descobertas
 ```

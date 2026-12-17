@@ -132,6 +132,19 @@ Versões: Regime Regular 1.7.3 (commit `0d4b073`), Simples Nacional 1.0.2 (commi
 | 19 | Imposto Seletivo: sem alíquota em lei; só é calculado se o usuário informar a alíquota. |
 | 20 | Alíquota do Simples em dois modos: calculada pela receita de 12 meses (padrão) ou informada pelo contador (linha do PGDAS-D, validada pelo contrato do motor). |
 
+## Decisões da etapa 4 (2026-12-17)
+
+| # | Decisão |
+|---|---|
+| 21 | Nesta venda, os cenários B (Simples com IBS/CBS por fora) e C (Regime Regular) têm o mesmo CBS/IBS: os dois vêm do motor do Regime Regular. A tela mostra os três, com B marcado como "opção no Simples" e C como "referência", e explica que a diferença entre eles está em IRPJ, CSLL e INSS. |
+| 22 | Um único local por operação: o de destino (onde o IBS é devido), que é o que o motor do Regime Regular recebe. A origem não é pedida. |
+| 23 | Crédito para o cliente = CBS + IBS do cenário (o Imposto Seletivo não gera crédito). Os créditos das compras da própria empresa ficam fora da simulação, com aviso; incluí-los depende de decisão do dono. |
+| 24 | Produto sujeito ao IS sem alíquota informada: vai ao motor com alíquota zero (o motor exige os dados do IS) e a tela avisa. Com alíquota informada, o IS calculado no Regime Regular é repassado ao Simples. |
+| 25 | Acima do sublimite, o IBS do cenário A (fora do DAS) é o calculado pelo motor do Regime Regular. |
+| 26 | Datas de 2027 (CBS e IBS no Simples) a 2033 (fim da transição). |
+| 27 | A busca de produtos e serviços usa o índice do mês atual (pronto na subida do servidor); o cálculo confere o código na data exata. Com o índice ainda incompleto, a busca se refaz sozinha. |
+| 28 | Visualização: cartões com o total de cada cenário e barras em % da venda numa só cor (azul validado contra o fundo), com detalhe no foco/hover e tabela nos detalhes técnicos. |
+
 ### Exemplo verificado (venda de R$ 1.000 em camisetas, NCM 6109.10.00, São Paulo, 15/03/2027)
 
 | Cenário | Tributos sobre a operação | Observação |
@@ -149,7 +162,7 @@ As alíquotas do Simples usadas aqui são as do teste oficial, não de uma empre
    consulta com cache; busca de NCM/NBS por descrição; página de status.
 3. **Regras próprias (concluída):** alíquota efetiva do Simples pelas tabelas da lei (RBT12, anexo,
    Fator R, sublimite, teto do ISS, transição até 2033) e alíquotas de referência por ano, com fontes.
-4. **Telas:** formulário em 3 passos (empresa → operação → local e data) e dashboard comparativo.
+4. **Telas (concluída):** formulário em 3 passos (empresa → venda → local e data) e resultado comparativo.
 5. **Produção:** limite por IP, avisos legais, Compose de produção com HTTPS, deploy.
 
 Fase 2: login, histórico, PDF, estimativa do Lucro Presumido.
