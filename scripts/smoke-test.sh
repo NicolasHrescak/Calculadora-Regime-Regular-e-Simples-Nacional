@@ -77,6 +77,11 @@ checar "página de status" 'Status técnico' "$WEB_URL/status"
 checar "alíquota efetiva do Simples (RBT12 R\$ 720 mil, 2027: Anexo I CBS 1,1612%)" '"pCBSSN":"1.1612"' \
     "$WEB_URL/api/simples/aliquotas?rbt12=720000&ano=$ANO"
 checar "alíquotas de referência de 2027 (CBS 10,4%)" '"cbs":"10.40"' "$WEB_URL/api/aliquotas-referencia?ano=$ANO"
+checar_post "simulação: venda de R\$ 1.000 (Simples no DAS R\$ 11,74)" '"total":"11.74"' \
+    simulacao.json "$WEB_URL/api/simular"
+checar_post "simulação: IBS/CBS por fora R\$ 105,00 e diferença R\$ 93,26" '"diferencaSairDoDas":"93.26"' \
+    simulacao.json "$WEB_URL/api/simular"
+checar "página do simulador" 'Simular uma venda' "$WEB_URL/simular"
 
 # A busca de NCM por descrição completa depende do índice montado em segundo plano (~30 s).
 echo "  ...   aguardando o índice completo de NCM (até 3 min)"

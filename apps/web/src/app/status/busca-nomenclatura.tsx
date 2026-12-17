@@ -1,26 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
+import { resumoDoContexto, useBuscaCodigo, type TipoCodigo } from "@/components/use-busca-codigo";
 
-type Tipo = "ncm" | "nbs";
-
-interface Resultado {
-  codigo: string;
-  codigoFormatado: string;
-  descricao: string;
-  contexto?: string[];
-  impostoSeletivo?: boolean;
-}
-
-interface Estado {
-  /** Consulta a que estes resultados respondem. */
-  chave: string;
-  resultados: Resultado[];
-  erro?: string;
-  aviso?: string;
-}
-
-const TIPOS: { valor: Tipo; rotulo: string; exemplo: string }[] = [
+const TIPOS: { valor: TipoCodigo; rotulo: string; exemplo: string }[] = [
   { valor: "ncm", rotulo: "Produto (NCM)", exemplo: "camiseta de algodão" },
   { valor: "nbs", rotulo: "Serviço (NBS)", exemplo: "consultoria financeira" },
 ];
@@ -28,44 +11,9 @@ const TIPOS: { valor: Tipo; rotulo: string; exemplo: string }[] = [
 /** Busca de códigos por descrição, com espera curta entre teclas para não sobrecarregar o servidor. */
 export function BuscaNomenclatura() {
   const idCampo = useId();
-  const [tipo, setTipo] = useState<Tipo>("ncm");
+  const [tipo, setTipo] = useState<TipoCodigo>("ncm");
   const [consulta, setConsulta] = useState("");
-  const [estado, setEstado] = useState<Estado | null>(null);
-
-  const termo = consulta.trim();
-  const chave = `${tipo}:${termo}`;
-
-  useEffect(() => {
-    if (termo.length < 2) return;
-    const controle = new AbortController();
-    const espera = setTimeout(async () => {
-      try {
-        const resposta = await fetch(`/api/${tipo}?${new URLSearchParams({ q: termo, limite: "15" })}`, {
-          signal: controle.signal,
-        });
-        const corpo = await resposta.json();
-        if (!resposta.ok) {
-          setEstado({ chave, resultados: [], erro: corpo?.erro?.mensagem ?? "Não foi possível buscar agora." });
-          return;
-        }
-        const indice = corpo.indice as { estado: string; progresso: number } | undefined;
-        const aviso =
-          indice && indice.estado !== "completo"
-            ? `A busca completa ainda está sendo preparada (${Math.round(indice.progresso * 100)}%). Por enquanto, ela usa só a descrição curta de cada código.`
-            : undefined;
-        setEstado({ chave, resultados: corpo.resultados, aviso });
-      } catch {
-        if (!controle.signal.aborted) setEstado({ chave, resultados: [], erro: "Não foi possível buscar agora." });
-      }
-    }, 300);
-    return () => {
-      clearTimeout(espera);
-      controle.abort();
-    };
-  }, [chave, termo, tipo]);
-
-  const atual = termo.length >= 2 && estado?.chave === chave ? estado : null;
-  const buscando = termo.length >= 2 && !atual;
+  const { atual, buscando } = useBuscaCodigo(tipo, consulta);
   const exemplo = TIPOS.find((t) => t.valor === tipo)?.exemplo;
 
   return (
@@ -145,13 +93,4 @@ export function BuscaNomenclatura() {
       </div>
     </div>
   );
-}
-
-/**
- * Os dois níveis mais específicos, do mais específico ao mais geral. O capítulo (muito genérico,
- * ex.: "Reatores nucleares, caldeiras, máquinas...") só aparece quando é o único nível.
- */
-function resumoDoContexto(contexto: string[]): string {
-  const niveis = contexto.length > 1 ? contexto.slice(1) : contexto;
-  return niveis.slice(-2).reverse().join(" · ");
 }

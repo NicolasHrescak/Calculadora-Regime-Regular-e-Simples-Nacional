@@ -1,0 +1,20 @@
+{
+    "empresa": {
+        "regimeAtual": "simples",
+        "atividade": "01",
+        "aliquotasSimples": {
+            "modo": "automatico",
+            "rbt12": "720.000,00"
+        }
+    },
+    "operacao": {
+        "tipo": "produto",
+        "codigo": "6109.10.00",
+        "valor": "1.000,00"
+    },
+    "local": {
+        "uf": "SP",
+        "municipio": 3550308
+    },
+    "data": "2027-03-15"
+}
