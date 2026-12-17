@@ -17,5 +17,5 @@ export async function POST(request: Request) {
       );
     }
     return servicos().simular(corpo);
-  });
+  }, { request, tipo: "simulacao" });
 }

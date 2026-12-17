@@ -67,12 +67,6 @@ export default function Inicio() {
         </p>
       </section>
 
-      <footer className="border-t border-slate-200 pt-6 text-sm text-slate-600">
-        Cálculos com os motores oficiais da Receita Federal e as tabelas da Lei Complementar 214/2025.{" "}
-        <Link href="/status" className="text-blue-700 underline underline-offset-4">
-          Status técnico
-        </Link>
-      </footer>
     </main>
   );
 }

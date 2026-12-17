@@ -1,6 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { ehErroMotor, type NomeMotor } from "./http";
+import { verificarLimite, type TipoLimite } from "./limite";
 import { dataIso } from "./motores/comum";
 
 /**
@@ -90,8 +91,27 @@ export function lerParametros<T>(request: Request, schema: z.ZodType<T>): T {
 /**
  * Executa a rota e converte qualquer erro na resposta padrão. Os erros internos do Next.js
  * (por exemplo, a interrupção do pré-render quando a rota lê request.url) são devolvidos a ele.
+ * Com `limite`, recusa com 429 quem passou do limite de uso por IP (ver limite.ts).
  */
-export async function tratar(rota: () => Promise<unknown>): Promise<Response> {
+export async function tratar(
+  rota: () => Promise<unknown>,
+  limite?: { request: Request; tipo: TipoLimite },
+): Promise<Response> {
+  if (limite) {
+    const resultado = verificarLimite(limite.request, limite.tipo);
+    if (resultado && !resultado.permitido) {
+      const segundos = Math.max(1, Math.ceil(resultado.esperarMs / 1000));
+      return Response.json(
+        {
+          erro: {
+            codigo: "limite-de-uso",
+            mensagem: `Muitas consultas seguidas. Tente de novo em ${segundos} segundo${segundos > 1 ? "s" : ""}.`,
+          },
+        } satisfies CorpoErro,
+        { status: 429, headers: { "Retry-After": String(segundos), "RateLimit-Limit": String(resultado.limite) } },
+      );
+    }
+  }
   try {
     const dados = await rota();
     return dados instanceof Response ? dados : Response.json(dados);

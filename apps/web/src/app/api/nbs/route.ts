@@ -9,5 +9,5 @@ export async function GET(request: Request) {
   return tratar(async () => {
     const { q, data, limite } = lerParametros(request, parametrosBusca);
     return servicos().buscarNbs(q, data ?? hoje(), limite);
-  });
+  }, { request, tipo: "busca" });
 }
