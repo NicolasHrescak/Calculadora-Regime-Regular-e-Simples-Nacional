@@ -23,5 +23,5 @@ export async function GET(request: Request, ctx: RouteContext<"/api/ncm/[codigo]
       contexto: niveis,
       impostoSeletivo: ncm.tributadoPeloImpostoSeletivo,
     };
-  });
+  }, { request, tipo: "consulta" });
 }

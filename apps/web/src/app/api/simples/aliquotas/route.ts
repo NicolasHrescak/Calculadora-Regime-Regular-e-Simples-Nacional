@@ -29,5 +29,5 @@ export async function GET(request: Request) {
     const rbt12 = p.rbt12 ?? rbt12Proporcional(p.receitaPeriodo!, p.meses!);
     const resultado = calcularAliquotasSimples({ rbt12, ano: p.ano, folha12: p.folha12 });
     return { ...resultado, rbt12Proporcional: p.rbt12 === undefined, linhaMotor: linhaParaMotor(resultado) };
-  });
+  }, { request, tipo: "consulta" });
 }

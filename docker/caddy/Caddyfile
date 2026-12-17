@@ -1,0 +1,16 @@
+# HTTPS automático (Let's Encrypt) na frente do app web. O domínio vem de DOMINIO (.env).
+# Com DOMINIO=localhost, o Caddy usa um certificado local (para testar na própria máquina).
+#
+# O Caddy reescreve o X-Forwarded-For com o IP real do cliente (ignora o que o cliente mandar),
+# e é nele que o app baseia o limite de uso por IP. Por isso o app não publica porta em produção.
+
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy web:3000
+}

@@ -13,5 +13,5 @@ export async function GET(request: Request) {
     const { ano } = lerParametros(request, parametros);
     const anos = ano ? [ano] : [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
     return { aliquotas: anos.map(aliquotasDoAno), impostoSeletivo: IMPOSTO_SELETIVO };
-  });
+  }, { request, tipo: "consulta" });
 }

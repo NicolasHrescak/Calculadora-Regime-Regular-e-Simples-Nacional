@@ -83,11 +83,27 @@ node scripts/e2e/simulacao.cjs http://127.0.0.1:3000
 docker compose down
 ```
 
+## Produção
+
+HTTPS automático (Caddy), limites de memória e rotação de registros:
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Passo a passo, requisitos do servidor e checklist antes de lançar: [docs/producao.md](docs/producao.md).
+
 ## Estrutura
 
 ```
 docker-compose.yml        app web + motores + banco (só a web publica porta)
 docker-compose.dev.yml    publica também as APIs em 127.0.0.1, para Swagger e testes
+docker-compose.prod.yml   produção: Caddy com HTTPS na frente, limites de memória, logs com rotação
+docker/caddy/             configuração do Caddy
 apps/web/                 aplicação web Next.js: telas e BFF (veja apps/web/README.md)
 docker/db-init/           gera o banco SQLite oficial (Flyway) e o copia para o volume compartilhado
 engines/Dockerfile        compila e empacota um motor oficial a partir de um commit fixo

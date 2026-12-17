@@ -6,5 +6,5 @@ export async function GET(request: Request) {
   return tratar(async () => {
     const data = lerParametros(request, parametrosData).data ?? hoje();
     return { data, atividades: await servicos().atividades(data) };
-  });
+  }, { request, tipo: "consulta" });
 }

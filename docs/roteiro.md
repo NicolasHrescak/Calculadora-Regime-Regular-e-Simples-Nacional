@@ -9,7 +9,7 @@ pronta e o que depende do dono do projeto. Decisões e descobertas técnicas: [a
 | 2. App web + BFF | Médio | Não | **Concluída** |
 | 3. Regras próprias | **Grande** | Extratos do PGDAS-D (ajuda muito) | **Concluída** |
 | 4. Telas do MVP | Grande | Decisão sobre compras; revisão dos textos | **Concluída** |
-| 5. Produção | Médio | Hospedagem, domínio, nome | Próxima |
+| 5. Produção | Médio | Hospedagem, domínio, nome | Em andamento |
 | Fase 2 | Grande | Prioridades | Depois do MVP |
 
 ## Etapa 1: Fundação (concluída)
@@ -78,7 +78,7 @@ ponta no navegador (`scripts/e2e/simulacao.cjs`, computador e celular). **Penden
 compras da empresa (decisão do dono; hoje há um aviso no resultado), revisão dos textos por um contador,
 ampliar os sinônimos da busca com buscas reais.
 
-## Etapa 5: Produção
+## Etapa 5: Produção (em andamento)
 
 - Limite de uso por IP; termos de uso, aviso legal e LGPD.
 - CI no GitHub Actions: build, smoke test e testes a cada envio.
@@ -90,6 +90,12 @@ ampliar os sinônimos da busca com buscas reais.
 - Beta com usuários reais e ajustes.
 
 **Pronta quando:** o site está no ar com domínio e HTTPS.
+
+Feito: limite de uso por IP; termos de uso e política de privacidade; cabeçalhos de segurança e CSP;
+`docker-compose.prod.yml` com Caddy (HTTPS automático), limites de memória e rotação de registros,
+testado localmente (HTTPS, limite à prova de IP falso, fluxo completo, sem estouro de memória); guia
+[producao.md](producao.md); CI no GitHub Actions. **Falta (depende do dono):** hospedagem, domínio,
+nome do produto, responsável e contato, revisões (advogado e contador) e o beta.
 **Depende do dono:** hospedagem, domínio, nome do produto, testadores do beta.
 
 ## Fase 2
