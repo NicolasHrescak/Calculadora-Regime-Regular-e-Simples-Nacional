@@ -1,0 +1,69 @@
+# Integração contínua: a cada envio e pull request.
+# 1. app: lint, checagem de tipos, testes e build do app web.
+# 2. stack: sobe os motores oficiais e o app no Docker e roda o smoke test e o teste no navegador.
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App web (lint, tipos, testes, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  stack:
+    name: Stack completa (smoke test e navegador)
+    runs-on: ubuntu-latest
+    needs: app
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir o Compose de produção
+        run: DOMINIO=exemplo.com.br docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
+
+      - name: Construir e subir (motores oficiais + app)
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build --wait --wait-timeout 600
+
+      - name: Smoke test (APIs e app)
+        run: ./scripts/smoke-test.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar o Playwright
+        run: |
+          npm install -g playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Teste no navegador (computador e celular)
+        run: NODE_PATH="$(npm root -g)" node scripts/e2e/simulacao.cjs http://127.0.0.1:3000
+
+      - name: Registros dos serviços (em caso de falha)
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml logs --no-color --tail 200
