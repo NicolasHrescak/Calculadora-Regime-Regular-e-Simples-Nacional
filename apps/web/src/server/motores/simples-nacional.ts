@@ -147,8 +147,9 @@ export const resultadoSimplesNacionalSchema = z
                 numero: z.number().int(),
                 cAtivSN: z.string().optional(),
                 anexoAplicado: z.string().optional(),
-                pIBSSN: decimal.optional(),
-                pCBSSN: decimal.optional(),
+                /** Nulo com impedimento pelo sublimite (IBS fora do DAS). */
+                pIBSSN: decimal.nullish(),
+                pCBSSN: decimal.nullish(),
                 motivo: z.string().optional(),
               })
               .loose(),

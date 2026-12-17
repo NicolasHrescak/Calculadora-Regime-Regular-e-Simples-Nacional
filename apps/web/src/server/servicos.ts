@@ -5,6 +5,7 @@ import { IndiceNcm, type ResultadoNcm, type SituacaoIndice } from "./busca/ncm";
 import { ehErroMotor, type NomeMotor } from "./http";
 import { criarClienteRegimeRegular, type Municipio, type Uf } from "./motores/regime-regular";
 import { criarClienteSimplesNacional, type AtividadeSimples } from "./motores/simples-nacional";
+import { simular, type ResultadoSimulacao } from "./simulacao/simular";
 import { singleton } from "./singleton";
 
 /**
@@ -58,6 +59,10 @@ export function criarServicos(config: ConfigMotores, fetchImpl?: typeof fetch) {
   const cacheNcm = criarCache<IndiceNcm>({ ttlMs: TTL.referencia, maxEntradas: 3 });
   let ultimoIndiceNcm: { mes: string; indice: IndiceNcm } | undefined;
 
+  function indiceNbs(mes: string): Promise<IndiceNbs> {
+    return cacheNbs.obter(mes, async () => new IndiceNbs(await regimeRegular.nbsVigentes(mes)));
+  }
+
   async function indiceNcm(mes: string): Promise<IndiceNcm> {
     const indice = await cacheNcm.obter(mes, async () => {
       const novo = new IndiceNcm(regimeRegular, mes, {
@@ -106,8 +111,18 @@ export function criarServicos(config: ConfigMotores, fetchImpl?: typeof fetch) {
 
     async buscarNbs(consulta: string, data: string, limite: number): Promise<ResultadoBusca<ResultadoNbs>> {
       const mes = mesDeVigencia(data);
-      const indice = await cacheNbs.obter(mes, async () => new IndiceNbs(await regimeRegular.nbsVigentes(mes)));
-      return { resultados: indice.buscar(consulta, limite), mes };
+      return { resultados: (await indiceNbs(mes)).buscar(consulta, limite), mes };
+    },
+
+    /** Simula uma venda nos três cenários (ver simulacao/simular.ts). */
+    simular(entrada: unknown): Promise<ResultadoSimulacao> {
+      return simular(entrada, {
+        regimeRegular,
+        simplesNacional,
+        atividades: (data) => cacheAtividades.obter(data, () => simplesNacional.atividades(data)),
+        descreverServico: async (nbs, data) =>
+          (await indiceNbs(mesDeVigencia(data))).buscar(nbs, 1).find((r) => r.codigo === nbs)?.descricao,
+      });
     },
 
     /**

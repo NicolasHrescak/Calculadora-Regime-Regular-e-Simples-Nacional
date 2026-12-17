@@ -124,7 +124,7 @@ const objetoRegimeRegularSchema = z
           .loose()
           .optional(),
         IS: z
-          .object({ vBCIS: decimal.optional(), pIS: decimal.optional(), vIS: decimal })
+          .object({ vBCIS: decimal.optional(), pIS: decimal.optional(), vIS: decimal, memoriaCalculo: z.string().optional() })
           .loose()
           .optional(),
       })

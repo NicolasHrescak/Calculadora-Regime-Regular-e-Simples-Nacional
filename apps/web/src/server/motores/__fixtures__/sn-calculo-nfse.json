@@ -1,0 +1,60 @@
+{
+    "oper": {
+        "data": "2027-03-15",
+        "tpDoc": "91",
+        "opSimpNac": "3",
+        "regApIBSCBSSN": "1",
+        "regApTribSN": "1",
+        "regimeApuracao": "SN_PLENO"
+    },
+    "resolucaoAliquotas": {
+        "fatorR": true,
+        "indSublimite": false,
+        "itens": [
+            {
+                "numero": 1,
+                "cAtivSN": "09",
+                "anexoAplicado": "III",
+                "tipoAliquota": "COM_REDISTRIBUICAO",
+                "regraAliquota": "PADRAO",
+                "pIBSSN": "0.0210",
+                "pCBSSN": "1.8133",
+                "motivo": "RESOLVIDA",
+                "avisos": []
+            }
+        ],
+        "avisos": []
+    },
+    "objetos": [
+        {
+            "nObj": 1,
+            "estadoItem": "CALCULADO",
+            "tribCalc": {
+                "vRBSNitem": "1000.00",
+                "tpRBSN": 1,
+                "tpRBSNDescricao": "Receita bruta - interna",
+                "vBC": "1000.00",
+                "pIBSSN": "0.02",
+                "vIBSSN": "0.20",
+                "vIBSPendSusp": "0.00",
+                "pCBSSN": "1.81",
+                "vCBSSN": "18.10",
+                "vCBSPendSusp": "0.00",
+                "totalItem": "18.30",
+                "memoriaCalculo": {
+                    "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 1,81%. Valor devido de R$ 18,10 e pendente/suspenso de R$ 0,00.",
+                    "ibs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 0,02%. Valor devido de R$ 0,20 e pendente/suspenso de R$ 0,00."
+                }
+            }
+        }
+    ],
+    "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vIBSSNtot": "0.20",
+        "vIBSSNtotPendSusp": "0.00",
+        "vCBSSNtot": "18.10",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalTributos": "18.30"
+    }
+}

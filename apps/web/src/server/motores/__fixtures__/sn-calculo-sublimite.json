@@ -1,0 +1,56 @@
+{
+    "oper": {
+        "data": "2030-06-01",
+        "tpDoc": "55",
+        "CRT": "2",
+        "regimeApuracao": "SN_SUBLIMITE"
+    },
+    "resolucaoAliquotas": {
+        "fatorR": null,
+        "indSublimite": true,
+        "itens": [
+            {
+                "numero": 1,
+                "cAtivSN": "01",
+                "anexoAplicado": "I",
+                "tipoAliquota": "PAR_UNICO",
+                "regraAliquota": "ANEXO_SEM_ISS",
+                "pIBSSN": null,
+                "pCBSSN": "3.2852",
+                "motivo": "RESOLVIDA",
+                "avisos": []
+            }
+        ],
+        "avisos": []
+    },
+    "objetos": [
+        {
+            "nObj": 1,
+            "estadoItem": "CALCULADO",
+            "tribCalc": {
+                "vRBSNitem": "1000.00",
+                "tpRBSN": 1,
+                "tpRBSNDescricao": "Receita bruta - interna",
+                "vBC": "1000.00",
+                "pCBSSN": "3.2852",
+                "vCBSSN": "32.85",
+                "vCBSPendSusp": "0.00",
+                "IS": {
+                    "valor": "0.00"
+                },
+                "totalItem": "32.85",
+                "memoriaCalculo": {
+                    "cbs": "Receita bruta do Simples Nacional de R$ 1.000,00 (Receita bruta - interna). A base de cálculo utilizada é de R$ 1.000,00, com alíquota efetiva de 3,2852%. Valor devido de R$ 32,85 e pendente/suspenso de R$ 0,00."
+                }
+            }
+        }
+    ],
+    "total": {
+        "vRBSNtot": "1000.00",
+        "vBC": "1000.00",
+        "vCBSSNtot": "32.85",
+        "vCBSSNtotPendSusp": "0.00",
+        "totalIs": "0.00",
+        "totalTributos": "32.85"
+    }
+}
