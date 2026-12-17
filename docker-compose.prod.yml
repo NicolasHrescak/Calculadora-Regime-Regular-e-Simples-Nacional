@@ -1,0 +1,58 @@
+# Produção: o mesmo docker-compose.yml com HTTPS (Caddy) na frente do app web.
+#
+#   cp .env.example .env        # preencha DOMINIO e RESPONSAVEL_*
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Só o Caddy publica portas (80 e 443). Passo a passo completo: docs/producao.md.
+
+x-logs: &logs
+  # Rotação dos registros: até 3 arquivos de 10 MB por serviço.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: "${DOMINIO:?defina DOMINIO no arquivo .env, por exemplo simulador.seudominio.com.br}"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-dados:/data
+      - caddy-config:/config
+    mem_limit: 128m
+    logging: *logs
+
+  web:
+    # Em produção o app não fica exposto: só o Caddy fala com ele.
+    ports: !reset []
+    environment:
+      RESPONSAVEL_NOME: ${RESPONSAVEL_NOME:-}
+      RESPONSAVEL_CONTATO: ${RESPONSAVEL_CONTATO:-}
+    mem_limit: 512m
+    logging: *logs
+
+  # Limites medidos com a stack em uso (simulações e índice de busca montado), com folga.
+  api-regime-regular:
+    mem_limit: 1g
+    logging: *logs
+
+  api-simples-nacional:
+    mem_limit: 768m
+    logging: *logs
+
+  db-init:
+    logging: *logs
+
+volumes:
+  caddy-dados:
+  caddy-config:

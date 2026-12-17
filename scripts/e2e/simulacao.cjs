@@ -5,12 +5,16 @@
  *
  * URL padrão: http://127.0.0.1:3000 (stack do docker-compose). Precisa do Playwright com o
  * Chromium instalado (npm i -g playwright && npx playwright install chromium).
+ * Para testar a produção local (https://localhost, certificado do próprio Caddy), use
+ * E2E_IGNORAR_CERTIFICADO=1.
  */
 const { chromium } = require("playwright");
 const path = require("node:path");
 
 const URL_BASE = process.argv[2] || "http://127.0.0.1:3000";
 const CAPTURAS = process.argv[3];
+const IGNORAR_CERTIFICADO = process.env.E2E_IGNORAR_CERTIFICADO === "1";
+if (IGNORAR_CERTIFICADO) process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"; // só para o fetch do status
 
 function confere(condicao, mensagem) {
   if (!condicao) throw new Error(`FALHOU: ${mensagem}`);
@@ -86,9 +90,9 @@ async function simular(page, nome) {
   await esperarIndiceNcm();
   const navegador = await chromium.launch();
   try {
-    const computador = await navegador.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+    const computador = await navegador.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, ignoreHTTPSErrors: IGNORAR_CERTIFICADO });
     await simular(computador, "Computador");
-    const celular = await navegador.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const celular = await navegador.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, ignoreHTTPSErrors: IGNORAR_CERTIFICADO });
     await simular(celular, "Celular");
     console.log("\nTudo certo: o simulador funciona de ponta a ponta.");
   } finally {
